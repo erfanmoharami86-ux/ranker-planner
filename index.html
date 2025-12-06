@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>برنامه رتبه‌برتری</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --bg: #020617;
+    --card: #020b1f;
+    --border: #1f2933;
+    --accent: #38bdf8;
+    --accent2: #0ea5e9;
+    --text: #e5e7eb;
+    --sub: #9ca3af;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; padding:0; direction:rtl;
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma;
+  }
+
+  /* حالت روز (روشن) */
+  body.light {
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --accent: #0ea5e9;
+    --accent2: #2563eb;
+    --text: #111827;
+    --sub: #6b7280;
+    background:var(--bg);
+    color:var(--text);
+  }
+
+  .app{max-width:900px;margin:auto;padding:12px;position:relative;}
+
+  .card{
+    background:var(--card);border:1px solid var(--border);
+    padding:12px 14px;margin-bottom:12px;border-radius:18px;
+  }
+  .title{font-size:18px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+  .subtitle{font-size:12px;color:var(--sub);margin-bottom:4px;}
+  input,textarea,select{
+    width:100%;padding:8px 10px;border-radius:10px;
+    border:1px solid #374151;background:#020617;
+    color:var(--text);font-size:13px;margin-bottom:8px;
+  }
+  button{
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border:none;color:#020617;padding:6px 12px;
+    border-radius:999px;font-size:12px;font-weight:600;
+    cursor:pointer;white-space:nowrap;
+  }
+  .btn-soft{
+    background:#020617;color:var(--sub);border:1px solid #4b5563;
+  }
+  .btn-mini{
+    padding:4px 10px;font-size:11px;
+  }
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+  .big-number{font-size:26px;font-weight:800;}
+  .nav{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap;}
+  .nav button{flex:1;border-radius:999px;padding:8px;}
+  .nav button.active{
+    background:#0f172a;color:var(--text);border:1px solid #4b5563;
+  }
+  .view{display:none;} .view.active{display:block;}
+  .list{list-style:none;margin:0;padding:0;}
+  .item{
+    border:1px solid #111827;background:#020617;
+    padding:8px 10px;border-radius:14px;margin-bottom:6px;
+  }
+  .item-header{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .item-title{font-weight:600;margin-bottom:2px;font-size:13px;}
+  .item-meta{font-size:11px;color:var(--sub);margin-top:3px;}
+  .week-bar{
+    display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;
+  }
+  .day-pill{
+    flex:1;min-width:0;text-align:center;
+    padding:6px 4px;border-radius:14px;
+    border:1px solid #111827;
+    font-size:12px;color:var(--sub);
+    background:#020617;
+    transition:all .15s ease;
+  }
+  .day-pill span{display:block;font-size:11px;margin-top:2px;}
+  .day-pill.active{
+    background:radial-gradient(circle at top,var(--accent),var(--accent2));
+    color:#020617;border-color:transparent;
+    transform:scale(1.1);
+    font-weight:700;
+  }
+  .day-pill.today::after{
+    content:"امروز";
+    display:block;
+    font-size:10px;
+    margin-top:2px;
+    opacity:.8;
+  }
+  .weekly-day.weekly-today{
+    border-color:var(--accent);
+    transform:scale(1.02);
+  }
+  .weekly-day.weekly-today .item-title{
+    font-weight:800;
+  }
+
+  /* دکمه سه‌نقطه و منو */
+  #main-menu-btn{
+    position:fixed;
+    top:8px;
+    right:10px;
+    z-index:1000;
+    width:32px;height:32px;
+    border-radius:999px;
+    display:flex;align-items:center;justify-content:center;
+    background:#020617;border:1px solid #4b5563;
+    color:var(--sub);
+    font-size:18px;
+    padding:0;
+  }
+  #main-menu-panel{
+    position:fixed;
+    top:44px;
+    right:10px;
+    z-index:1000;
+    background:#020b1f;
+    border:1px solid #1f2933;
+    border-radius:14px;
+    padding:6px;
+    min-width:130px;
+    display:none;
+    box-shadow:0 10px 25px rgba(0,0,0,.6);
+  }
+  #main-menu-panel button{
+    width:100%;
+    margin:2px 0;
+    justify-content:flex-start;
+    font-size:12px;
+  }
+
+  /* خواب */
+  .sleep-chart-row{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-bottom:4px;
+  }
+  .sleep-label{
+    width:60px;
+    font-size:11px;
+    color:var(--sub);
+  }
+  .sleep-bar{
+    flex:1;
+    background:#020617;
+    border-radius:999px;
+    border:1px solid #111827;
+    overflow:hidden;
+    height:14px;
+  }
+  .sleep-bar-inner{
+    height:100%;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+  }
+  .sleep-bar-ideal{
+    font-size:10px;
+    color:var(--sub);
+    margin-top:4px;
+  }
+
+  /* باکس نوشتن زندگی روزمره در دوپامین */
+  .dop-diary-box{
+    border-radius:14px;
+    background:#020617;
+    border:1px solid #111827;
+    padding:8px 10px;
+    margin-top:6px;
+  }
+  .dop-diary-result{
+    font-size:12px;
+    color:#e5e7eb;
+    margin-top:6px;
+    background:#020617;
+    border-radius:12px;
+    padding:8px 10px;
+    border:1px solid #1f2933;
+  }
+
+  @media (max-width:480px){
+    .card{padding:10px 12px;}
+  }
+
+  /* اوورراید حالت روز */
+  body.light input,
+  body.light textarea,
+  body.light select{
+    background:#ffffff;
+    border-color:#d1d5db;
+    color:#111827;
+  }
+  body.light .btn-soft{
+    background:#ffffff;
+    color:#374151;
+    border-color:#d1d5db;
+  }
+  body.light .item{
+    background:#ffffff;
+    border-color:#e5e7eb;
+  }
+  body.light #main-menu-btn{
+    background:#ffffff;
+    border-color:#d1d5db;
+    color:#4b5563;
+  }
+  body.light .dop-diary-box,
+  body.light .dop-diary-result{
+    background:#ffffff;
+    border-color:#e5e7eb;
+    color:#111827;
+  }
+  body.light .sleep-bar{
+    background:#ffffff;
+    border-color:#e5e7eb;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- دکمه سه‌نقطه -->
+  <button id="main-menu-btn">⋮</button>
+  <div id="main-menu-panel">
+    <button class="btn-soft btn-mini" id="menu-program">📅 برنامه</button>
+    <button class="btn-soft btn-mini" id="menu-sleep">😴 خواب</button>
+    <button class="btn-soft btn-mini" id="menu-dopamine">🧠 دوپامین</button>
+  </div>
+
+  <!-- صفحه برنامه -->
+  <div id="screen-program">
+
+    <!-- هدر + روزشمار -->
+    <div class="card">
+      <div class="top-row">
+        <div>
+          <div class="title" id="header-title">برنامه رتبه‌برتری</div>
+          <div class="subtitle">روتین روزانه + برنامه ثابت + تست‌ها، مرورها، امتیاز و جایزه</div>
+        </div>
+        <div style="text-align:left;">
+          <div style="font-size:11px;color:var(--sub);">تا کنکور</div>
+          <div class="big-number" id="days-left">—</div>
+          <div style="font-size:11px;color:var(--sub);" id="time-left-detail"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px;">
+        <label style="font-size:11px;">تاریخ کنکور (میلادی)</label>
+        <div class="top-row">
+          <input type="date" id="exam-date" style="flex:1;min-width:140px;">
+          <button id="save-exam" class="btn-soft">ثبت</button>
+        </div>
+        <div class="subtitle">
+          کنکور تو: ۱۴۰۵/۰۴/۱۱ (تقریباً 2026-07-02 – اگر خواستی دستی عوضش کن)
+        </div>
+      </div>
+
+      <div style="margin-top:8px;">
+        <div class="subtitle" id="week-type-label">در حال محاسبه نوع هفته...</div>
+        <div class="week-bar" id="week-bar"></div>
+      </div>
+    </div>
+
+    <!-- کارت خوشامد + استریک + نوع روز -->
+    <div class="card" id="greeting-card">
+      <div class="title" id="greeting-text">سلام 😊</div>
+      <div class="subtitle" id="streak-info"></div>
+      <div class="subtitle" id="daytype-info"></div>
+      <label style="font-size:11px;">حالت امروز (سطح فشار)</label>
+      <select id="day-type-select">
+        <option value="normal">معمولی</option>
+        <option value="light">سبک (روز کم‌فشار)</option>
+        <option value="heavy">سنگین (فشار بالا، کار زیاد)</option>
+      </select>
+    </div>
+
+    <!-- نکته امروز -->
+    <div class="card" id="tips-card">
+      <div class="title">
+        <span id="tip-day-icon">📚</span>
+        <span>نکته و جملهٔ امروز</span>
+      </div>
+      <div class="subtitle" id="tip-educ"></div>
+      <div class="subtitle" id="tip-motiv"></div>
+      <div class="subtitle" id="tip-personal"></div>
+    </div>
+
+    <!-- برنامه‌ی روز انتخاب‌شده -->
+    <div class="card" id="selected-day-card">
+      <div class="title">
+        <span id="selected-day-icon">🚀</span>
+        <span id="selected-day-title">برنامه امروز</span>
+      </div>
+      <div class="subtitle" id="selected-day-sub">برنامه ثابت بر اساس هفتهٔ زوج/فرد</div>
+      <div class="subtitle" id="selected-day-date"></div>
+      <div id="selected-day-plan"></div>
+    </div>
+
+    <!-- مشاوره امروز -->
+    <div class="card" id="advice-card">
+      <div class="title">مشاورهٔ امروز</div>
+      <div class="subtitle" id="advice-daily"></div>
+      <div class="subtitle" id="advice-weekly"></div>
+      <div class="subtitle" id="advice-exam"></div>
+    </div>
+
+    <!-- داشبورد هفتگی -->
+    <div class="card" id="dashboard-card">
+      <div class="title">📊 داشبورد این هفته</div>
+      <div class="subtitle" id="dashboard-summary"></div>
+      <div class="subtitle" id="dashboard-details"></div>
+    </div>
+
+    <!-- برنامه هفتگی -->
+<div class="card" id="weekly-plan-card">
+  <div class="title">برنامه هفتگی</div>
+  <div class="subtitle" id="weekly-plan-sub">هفته جاری – نوع هفته در حال محاسبه...</div>
+
+  <!-- دکمه‌های جابه‌جایی بین هفته‌ها -->
+  <div class="top-row" style="margin:6px 0;">
+    <button id="weekly-prev" class="btn-soft btn-mini">هفته قبل</button>
+    <button id="weekly-current" class="btn-soft btn-mini">این هفته</button>
+    <button id="weekly-next" class="btn-soft btn-mini">هفته بعد</button>
+  </div>
+
+  <!-- 🔹 این دو خط، بخش AI هستند -->
+  <div class="subtitle" id="ai-plan-status">
+    می‌خوای برای <b>هفته بعد</b>، هوش‌مصنوعی روی همین برنامه‌ات یک نسخه پیشنهادی بچیند؟
+  </div>
+  <button id="ai-propose-next-week" class="btn-soft btn-mini">
+    🤖 ساخت برنامه پیشنهادی هفته بعد
+  </button>
+
+  <!-- این هم خود محتوای برنامه هفتگی -->
+  <div id="weekly-plan-content"></div>
+</div>
+
+    <!-- امتیاز و جایزه -->
+    <div class="card">
+      <div class="title">امتیاز و جایزه</div>
+      <div class="subtitle" id="points-today">امتیاز امروز: 0</div>
+      <div class="subtitle" id="points-total">امتیاز کل: 0</div>
+      <div class="subtitle" id="reward-box"></div>
+    </div>
+
+    <!-- نشان‌ها -->
+    <div class="card" id="badges-card">
+      <div class="title">🏅 نشان‌های پیشرفت</div>
+      <div class="subtitle" id="badges-list"></div>
+    </div>
+
+    <!-- تب‌های بخش برنامه -->
+    <div class="nav">
+      <button class="active" data-view="today">امروز (تست/مرور)</button>
+      <button data-view="sessions">جلسات</button>
+      <button data-view="notes">نکته‌ها</button>
+      <button data-view="settings">تنظیمات</button>
+    </div>
+
+    <!-- روز امروز: تست و مرور + آزمون شبیه‌ساز -->
+    <div id="view-today" class="view active">
+      <div class="card">
+        <div class="title">تست‌های امروز</div>
+        <input id="tests-input" type="number" placeholder="مثلاً ۸۰ تست">
+        <button id="save-tests">ثبت تست‌ها</button>
+        <div class="subtitle" id="tests-info"></div>
+      </div>
+
+      <div class="card">
+        <div class="title">مرورهای امروز</div>
+        <ul class="list" id="review-list"></ul>
+        <div class="subtitle" id="no-reviews">امروز مرور ندارید.</div>
+      </div>
+
+      <div class="card">
+        <div class="title">📝 حالت آزمون شبیه‌ساز</div>
+        <label style="font-size:11px;">مدت آزمون (دقیقه)</label>
+        <input id="sim-duration" type="number" placeholder="مثلاً 75">
+        <button id="sim-start" class="btn-soft btn-mini">شروع آزمون شبیه‌ساز</button>
+        <div class="subtitle" id="sim-status">وقتی آماده‌ای، مدت را بنویس و شروع کن.</div>
+      </div>
+    </div>
+
+    <!-- جلسات -->
+    <div id="view-sessions" class="view">
+      <div class="card">
+        <div class="title">جلسه جدید</div>
+
+        <label style="font-size:11px;">درس</label>
+        <input id="subject">
+
+        <label style="font-size:11px;">موضوع</label>
+        <input id="topic">
+
+        <label style="font-size:11px;">نوع درس</label>
+        <select id="session-kind">
+          <option value="spec">تخصصی</option>
+          <option value="gen">عمومی</option>
+        </select>
+
+        <label style="font-size:11px;">تاریخ</label>
+        <input type="date" id="session-date">
+
+        <label style="font-size:11px;"><input type="checkbox" id="is-class"> این جلسه کلاس است</label>
+
+        <button id="add-session">ثبت جلسه</button>
+      </div>
+
+      <div class="card">
+        <div class="title">لیست جلسات</div>
+        <ul class="list" id="sessions-list"></ul>
+        <div class="subtitle" id="no-sessions">جلسه‌ای اضافه نشده</div>
+      </div>
+    </div>
+
+    <!-- نکته‌ها + بردهای کوچک -->
+    <div id="view-notes" class="view">
+      <div class="card">
+        <div class="title">نکته جدید</div>
+        <textarea id="note-text" placeholder="نکته را بنویس..."></textarea>
+
+        <label style="font-size:11px;">یادآوری بعد از</label>
+        <select id="note-delay">
+          <option value="3">۳ روز</option>
+          <option value="7">۷ روز</option>
+          <option value="14">۱۴ روز</option>
+        </select>
+
+        <button id="add-note">ثبت نکته</button>
+      </div>
+
+      <div class="card">
+        <div class="title">نکته‌ها</div>
+        <ul class="list" id="notes-list"></ul>
+        <div class="subtitle" id="no-notes">نکته‌ای ثبت نشده</div>
+      </div>
+
+      <div class="card" id="wins-card">
+        <div class="title">✅ بردهای کوچک امروز</div>
+        <div class="subtitle">
+          امشب ۲–۳ تا از بردهای کوچک امروزت را بنویس؛ حتی اگر فقط «۵ تست بیشتر زدم» باشد.
+        </div>
+        <textarea id="wins-text" rows="3" placeholder="مثلاً: امروز بالاخره فصل فلان رو شروع کردم، امروز با وجود خستگی ۲۰ تست زدم..."></textarea>
+        <button id="wins-save" class="btn-soft btn-mini">ثبت بردهای امروز</button>
+        <div class="subtitle" id="wins-status"></div>
+        <div class="subtitle" id="wins-history"></div>
+      </div>
+    </div>
+
+    <!-- تنظیمات -->
+    <div id="view-settings" class="view">
+      <div class="card">
+        <div class="title">تنظیمات کاربری</div>
+
+        <label style="font-size:11px;">اسم شما (اختیاری)</label>
+        <input id="set-name">
+
+        <label style="font-size:11px;"><input type="checkbox" id="set-tips"> نمایش نکته‌های روزانه</label>
+
+        <label style="font-size:11px;display:block;margin-top:4px;">
+          <input type="checkbox" id="set-theme">
+          استفاده از <b>حالت روز (روشن)</b>
+        </label>
+
+        <button id="save-settings" style="margin-top:8px;">ذخیره تنظیمات</button>
+      </div>
+
+      <div class="card">
+        <div class="title">📜 جمله‌های انگیزشی خودت</div>
+        <label style="font-size:11px;">یک جمله برای خودت بنویس</label>
+        <input id="personal-quote-input" placeholder="مثلاً: من قراره نسخه‌ی قوی‌تر خودم رو بسازم.">
+        <button id="add-personal-quote" class="btn-soft btn-mini">افزودن جمله</button>
+        <div class="subtitle" id="personal-quotes-list"></div>
+      </div>
+<div class="card">
+        <div class="title">🤖 سیستم هوشمند پیشنهاد برنامه هفته بعد</div>
+        <div class="subtitle">
+          هر هفته بر اساس تست‌هایی که زدی، ساعت مطالعه، خواب و حالت روزها، یک پیشنهاد کلی برای هفتهٔ بعد می‌سازد.
+          اگر از پیشنهاد خوشت نیامد، می‌توانی بگویی همان برنامهٔ قبلی بماند.
+        </div>
+
+        <button id="ai-week-generate" class="btn-soft btn-mini">
+          ساختن پیشنهاد هفتهٔ بعد
+        </button>
+
+        <div class="subtitle" id="ai-week-preview" style="margin-top:6px;">
+          هنوز پیشنهادی ساخته نشده. روی دکمهٔ بالا بزن.
+        </div>
+
+        <div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="ai-week-accept" class="btn-soft btn-mini">
+            این برنامه رو به عنوان برنامه هفتهٔ بعد قبول کن ✅
+          </button>
+          <button id="ai-week-keep-old" class="btn-soft btn-mini">
+            نه، همون برنامه قبلی بمونه
+          </button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="title">💾 بک‌آپ و بازیابی</div>
+        <div class="subtitle">
+          از داده‌هایت (امتیاز، جلسات، خواب، عادت‌ها...) یک فایل پشتیبان بگیر تا اگر مرورگر پاک شد دوباره برگردانی.
+        </div>
+        <button id="backup-export" class="btn-soft btn-mini">دانلود بک‌آپ</button>
+        <div style="margin-top:6px;font-size:11px;">بازیابی بک‌آپ (فایل JSON):</div>
+        <input type="file" id="backup-import" accept="application/json">
+        <div class="subtitle" id="backup-status"></div>
+      </div>
+    </div>
+
+  </div> <!-- پایان screen-program -->
+
+  <!-- صفحه خواب -->
+  <div id="screen-sleep" style="display:none;">
+    <div class="card">
+      <div class="title">😴 ردیاب خواب</div>
+      <div class="subtitle">
+        ساعت خواب و بیدار شدن را ثبت کن تا ببینی چقدر به هدف ۶ ساعت خواب مفید نزدیک می‌شوی.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="title">ثبت خواب</div>
+      <label style="font-size:11px;">تاریخ</label>
+      <input type="date" id="sleep-date">
+
+      <label style="font-size:11px;">ساعت خواب</label>
+      <input type="time" id="sleep-time">
+
+      <label style="font-size:11px;">ساعت بیداری</label>
+      <input type="time" id="wake-time">
+
+      <button id="save-sleep">ثبت خواب</button>
+      <div class="subtitle" id="sleep-summary"></div>
+    </div>
+
+    <div class="card">
+      <div class="title">نمودار ۷ روز اخیر</div>
+      <div class="subtitle">هدف: حدود ۶ ساعت خواب منظم.</div>
+      <div id="sleep-chart"></div>
+      <div class="sleep-bar-ideal">خط ذهنی: ۶ ساعت خواب؛ اگر بالاتر از ۸ برسد، یعنی کمی از وقت درس دزدیده می‌شود!</div>
+    </div>
+  </div>
+
+  <!-- صفحه دوپامین -->
+  <div id="screen-dopamine" style="display:none;">
+    <div class="card">
+      <div class="title">🧠 مدیریت دوپامین روزمره</div>
+      <div class="subtitle">
+        این‌جا کارهای روزمره‌ات را می‌نویسی و با نگاه «دوپامین سالم» بررسی می‌کنیم:
+        چه چیزهایی زیادی پر دوپامین‌اند؟ چه چیزهایی سخت ولی مفیدند؟
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="title">افزودن عادت روزمره</div>
+
+      <label style="font-size:11px;">کار/عادت</label>
+      <input id="dop-name" placeholder="مثلاً اینستاگرام، مطالعه عمیق، ورزش، بازی کامپیوتری...">
+
+      <label style="font-size:11px;">نوع دوپامین</label>
+      <select id="dop-type">
+        <option value="fast">پاداش فوری و اعتیادآور (اسکرول، بازی، شیرینی...)</option>
+        <option value="balanced">متعادل (گپ با دوست، سریال محدود، موسیقی...)</option>
+        <option value="slow">کم‌دوپامین ولی مهم (درس، ورزش، خواب، کتاب کاغذی)</option>
+      </select>
+
+      <label style="font-size:11px;">مدت تقریبی روزانه (دقیقه)</label>
+      <input id="dop-minutes" type="number" placeholder="مثلاً ۶۰">
+
+      <label style="font-size:11px;">توضیح کوتاه (اختیاری)</label>
+      <textarea id="dop-note" placeholder="مثلاً: معمولاً بعد از شام ۱ ساعت اسکرول می‌کنم."></textarea>
+
+      <button id="dop-add">ثبت عادت</button>
+    </div>
+
+    <div class="card">
+      <div class="title">تحلیل عادت‌ها</div>
+      <ul class="list" id="dop-list"></ul>
+      <div class="subtitle" id="dop-empty">هنوز عادتی ثبت نکرده‌ای.</div>
+    </div>
+
+    <div class="card">
+      <div class="title">نکات مشاوره‌ای دوپامین</div>
+      <div class="subtitle">
+        • چیزهای پر دوپامین (اسکرول، بازی، شیرینی) را به <b>جایزه بعد از کار سخت</b> تبدیل کن، نه شروع روز.<br>
+        • برای اسکرول و سریال، <b>زمان‌بندی مشخص</b> بگذار (مثلاً ۲۰ دقیقه بعد از یک ساعت مطالعه).<br>
+        • کارهای کم‌دوپامین مثل درس، خلاصه‌نویسی و ورزش اول سخت‌اند، اما بعد از چند هفته، مغز یاد می‌گیرد
+        از همان‌ها لذت ببرد.<br>
+        • هر وقت حوصله‌ات از درس سر رفت، به‌جای پناه بردن به گوشی، اول ۵ دقیقه راه برو، نفس عمیق بکش،
+        بعد اگر هنوز خواستی، سراغ گوشی برو.<br>
+        • «سم‌زدایی دوپامین» یعنی چند ساعت در روز (یا یک روز در هفته) بدون شبکه اجتماعی و محرک شدید،
+        تا درس‌خواندن دوباره برای مغز قابل‌تحمل شود.
+      </div>
+    </div>
+
+    <!-- چالش ۷ روزه دتوکس دوپامین -->
+    <div class="card">
+      <div class="title">🔥 چالش ۷ روزهٔ دتوکس دوپامین</div>
+      <div class="subtitle">هر روز یک مأموریت کوچک برای کم کردن حواس‌پرتی.</div>
+      <ul class="list">
+        <li class="item"><div class="item-title">روز ۱ – قطع نوتیفیکیشن‌ها</div><div class="item-meta">تمام اعلان‌های غیرضروری خاموش شوند.</div></li>
+        <li class="item"><div class="item-title">روز ۲ – حذف اسکرول صبحگاهی</div><div class="item-meta">۳۰ دقیقه اول روز بدون شبکه‌های اجتماعی.</div></li>
+        <li class="item"><div class="item-title">روز ۳ – قانون ۲۰ دقیقه پس از درس</div><div class="item-meta">هر پاداش (گوشی، موزیک) فقط بعد از ۲۰ دقیقه درس.</div></li>
+        <li class="item"><div class="item-title">روز ۴ – قدم‌زدن به‌جای گوشی</div><div class="item-meta">هر وقت خسته شدی، ۵ دقیقه راه‌رفتن به‌جای چک گوشی.</div></li>
+        <li class="item"><div class="item-title">روز ۵ – دو بازهٔ تمرکز عمیق</div><div class="item-meta">دو بازهٔ ۵۰ دقیقه‌ای بدون گوشی، تماماً درس.</div></li>
+        <li class="item"><div class="item-title">روز ۶ – پاک‌سازی صفحه اول گوشی</div><div class="item-meta">شبکه‌های اجتماعی از صفحه‌ی اول حذف شوند.</div></li>
+        <li class="item"><div class="item-title">روز ۷ – نیم روز بدون شبکه اجتماعی</div><div class="item-meta">۵–۶ ساعت بدون اینستاگرام/تیک‌تاک/تلگرام.</div></li>
+      </ul>
+    </div>
+
+    <!-- قواعد طلایی دوپامین -->
+    <div class="card">
+      <div class="title">✨ قواعد طلایی دوپامین برای کنکوری‌ها</div>
+      <div class="subtitle">
+        • روز را بدون گوشی شروع کن (۱۰ دقیقه کافی است).<br>
+        • قبل درس، شبکه اجتماعی ممنوع؛ مغز را می‌سوزاند.<br>
+        • بعد هر ۹۰ دقیقه، فقط ۵–۱۰ دقیقه پاداش کوچک.<br>
+        • هر روز ۲۰ دقیقه فعالیت کم‌دوپامین (کتاب، پیاده‌روی، نوشتن).<br>
+        • پاداش بزرگ (فیلم، بیرون رفتن) فقط بعد از جمع‌کردن امتیاز.<br>
+        • شب‌ها نور آبی گوشی را کم کن، خواب با کیفیت‌تر = تمرکز بیشتر.<br>
+        • درس سخت را اول صبح بخوان، مغز آن‌وقت قوی‌تر است.<br>
+        • قانون ۲۰ ثانیه: قبل ول کردن درس، ۲۰ ثانیه مکث کن.<br>
+        • برای درس سخت، فقط ۵ دقیقه شروع کن؛ ادامه خودبه‌خود می‌آید.<br>
+        • هر عصر ۱۰ دقیقه خلاصه‌نویسی، بهترین دوپامین سالم است.<br>
+      </div>
+    </div>
+
+    <!-- چک‌لیست پاک‌سازی موبایل -->
+    <div class="card">
+      <div class="title">📱 چک‌لیست پاک‌سازی موبایل</div>
+      <div class="subtitle">برای تمرکز بیشتر و کاهش اعتیاد به گوشی</div>
+      <ul class="list">
+        <li class="item"><div class="item-title">خاموش‌کردن نوتیفیکیشن‌های غیرضروری</div></li>
+        <li class="item"><div class="item-title">استفاده نکردن از Explore / For You</div><div class="item-meta">ورود به اینستاگرام فقط برای پیام یا سرچ.</div></li>
+        <li class="item"><div class="item-title">انتقال شبکه‌ها به صفحه دوم گوشی</div></li>
+        <li class="item"><div class="item-title">خاموشی ۲۰ دقیقه‌ای بعد هر ۱ ساعت مطالعه</div></li>
+        <li class="item"><div class="item-title">میوت/حذف چت‌ها و کانال‌های حواس‌پرت</div></li>
+        <li class="item"><div class="item-title">عدم نصب اپ‌های جدید پر دوپامین</div></li>
+        <li class="item"><div class="item-title">گوشی بیرون از تخت خواب</div><div class="item-meta">۵–۱۰ دقیقه قبل خواب گوشی کنار گذاشته شود.</div></li>
+      </ul>
+    </div>
+
+    <!-- تحلیل زندگی روزمره بر اساس اصول کتاب‌ها -->
+    <div class="card">
+      <div class="title">✍️ تحلیل زندگی روزمره بر اساس دوپامین</div>
+      <div class="subtitle">
+        یکی دو خط از روزت را بنویس (مثلاً: «امروز سه ساعت اسکرول، حوصله درس نداشتم...»)،
+        یک برچسب هم انتخاب کن، بعد روی «تحلیل» بزن تا بر اساس اصول کتاب‌های دوپامین/عادت پیشنهاد بگیری.
+      </div>
+      <div class="dop-diary-box">
+        <label style="font-size:11px;">حالت کلی امروز</label>
+        <select id="dop-diary-tag">
+          <option value="focus">حواس‌پرتی زیاد/عدم تمرکز</option>
+          <option value="phone">اعتیاد به گوشی/شبکه اجتماعی</option>
+          <option value="lowmot">انگیزه پایین برای درس</option>
+          <option value="stress">استرس و فشار ذهنی</option>
+          <option value="ok">روز نسبتاً خوب ولی قابل بهبود</option>
+        </select>
+        <label style="font-size:11px;">زندگی روزمره‌ات را بنویس</label>
+        <textarea id="dop-diary-text" rows="3" placeholder="مثلاً: امروز صبح با گوشی شروع کردم، بعدش حوصله درس نداشتم، بیشتر وقتم پای چت و اینستا رفت..."></textarea>
+        <button id="dop-diary-analyze" class="btn-soft btn-mini" style="margin-top:4px;">تحلیل و پیشنهاد</button>
+        <div id="dop-diary-result" class="dop-diary-result" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- کتاب‌های پیشنهادی (خلاصه، نه متن کامل) -->
+    <div class="card">
+      <div class="title">📚 کتاب‌های پیشنهادی برای دوپامین، عادت و تمرکز</div>
+      <div class="subtitle">
+        متن کامل کتاب‌ها را به‌خاطر حق نشر نمی‌توانیم این‌جا کپی کنیم، اما این لیست
+        از مهم‌ترین کتاب‌هایی است که اصولشان در این برنامه استفاده شده:
+      </div>
+      <ul class="list">
+        <li class="item">
+          <div class="item-title">«Atomic Habits» – جیمز کلیر</div>
+          <div class="item-meta">ساخت عادت‌های کوچک و پایدار، سیستم‌ها به‌جای هدف‌ها.</div>
+        </li>
+        <li class="item">
+          <div class="item-title">«Dopamine Nation» – آنا لمبکه</div>
+          <div class="item-meta">شرح این‌که چطور دوپامین بالا (شبکه‌ها، بازی‌ها) مغز را خسته می‌کند.</div>
+        </li>
+        <li class="item">
+          <div class="item-title">«Deep Work» – کال نیوپورت</div>
+          <div class="item-meta">کار عمیق بدون حواس‌پرتی؛ دقیقاً همان چیزی که برای کنکور لازم است.</div>
+        </li>
+        <li class="item">
+          <div class="item-title">«The Power of Habit» – چارلز داهیگ</div>
+          <div class="item-meta">چرخه عادت (نشانه – روتین – پاداش) و چطور آن را به نفع خودت بسازی.</div>
+        </li>
+        <li class="item">
+          <div class="item-title">«Essentialism» – گرگ مک‌کیون</div>
+          <div class="item-meta">کم‌تر، اما بهتر؛ حذف شلوغی‌ها برای تمرکز روی مهم‌ترین‌ها.</div>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const KEY="ranker_data_v1";
+let db=JSON.parse(localStorage.getItem(KEY)||"{}");
+db.sessions=db.sessions||[];
+db.reviews=db.reviews||[];
+db.notes=db.notes||[];
+db.tests=db.tests||{};
+db.study=db.study||{};
+db.settings=db.settings||{};
+db.points=db.points||{total:0,history:{}};
+db.rewardPlan=db.rewardPlan||[];
+db.activeReward=db.activeReward||null;
+db.planDone=db.planDone||{};
+db.sleep=db.sleep||{};
+db.dopHabits=db.dopHabits||[];
+db.dayTypes=db.dayTypes||{};
+db.wins=db.wins||{};
+db.personalQuotes=db.personalQuotes||[];
+db.aiWeekProposal = db.aiWeekProposal || null;  // آخرین پیشنهاد AI برای هفته بعد
+db.aiWeekAccepted = db.aiWeekAccepted || null;  // آخرین پیشنهادی که قبول کردی
+if(db.settings.tipsEnabled===undefined) db.settings.tipsEnabled=true;
+if(!db.settings.theme) db.settings.theme="dark";
+
+let weeklyOffset = 0;
+let simInterval=null;
+let simRemaining=0;
+
+const movies = [
+  {title:"رستگاری در شاوشنک", en:"The Shawshank Redemption", runtime:142},
+  {title:"شوالیه تاریکی", en:"The Dark Knight", runtime:152},
+  {title:"تلقین", en:"Inception", runtime:148},
+  {title:"میان‌ستاره‌ای", en:"Interstellar", runtime:169},
+  {title:"پدرخوانده", en:"The Godfather", runtime:175},
+  {title:"پدرخوانده ۲", en:"The Godfather Part II", runtime:202},
+  {title:"فارست گامپ", en:"Forrest Gump", runtime:142},
+  {title:"باشگاه مشت‌زنی", en:"Fight Club", runtime:139},
+  {title:"ماتریکس", en:"The Matrix", runtime:136},
+  {title:"شهر اشباح", en:"Spirited Away", runtime:125},
+  {title:"ویپلش", en:"Whiplash", runtime:107},
+  {title:"بازگشت پادشاه", en:"LOTR: Return of the King", runtime:201},
+  {title:"Seven", en:"Se7en", runtime:127},
+  {title:"راه سبز", en:"The Green Mile", runtime:189}
+];
+
+const WEEK_DAYS = ["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنج‌شنبه","جمعه"];
+const dayIcons = ["🚀","📐","⚡","🧠","🔬","📝","🌿"];
+
+const tipsEduc = [
+  "امروز یک فصل را عمیق بخوان، نه سه فصل سطحی.",
+  "بعد از هر ۱۰ تست، ۲ تست غلط را دقیق تحلیل کن.",
+  "مرور خلاصه‌نویسی‌هایت از خود درس خواندن مهم‌تر است.",
+  "بین دروس عمومی و تخصصی تعادل نگه دار.",
+  "قبل از تست، یک بار تیترهای درس را مرور کن.",
+  "اشتباهات آزمون قبلی‌ات، طلای خام برنامه امروز تو هستند.",
+  "امروز یک مبحث را با گفتن با صدای بلند برای خودت توضیح بده.",
+  "زمان‌دار کار کردن را فراموش نکن؛ کنکور بدون زمان معنا ندارد.",
+  "حداقل یک مبحث را امروز تا انتها ببند (مطالعه + تست + مرور).",
+  "برای هر مبحث، یک برگه خلاصه کوچک درست کن."
+];
+
+const quotes = [
+  {text:"موفقیت، نتیجهٔ عادت‌های کوچکِ درست است، نه یک جهش بزرگ.", author:"جیم ران"},
+  {text:"من باهوش‌تر نیستم؛ فقط بیشتر روی یک مسئله می‌مانم.", author:"آلبرت اینشتین"},
+  {text:"کار سخت، وقتی استعداد کار نکند، استعداد را شکست می‌دهد.", author:"کوین دورانت"},
+  {text:"اگر منتظر حال خوب بمانی، هیچ‌وقت شروع نمی‌کنی. شروع کن تا حالت خوب شود.", author:"ناشناس"},
+  {text:"آینده به کسی تعلق دارد که امروز برایش آماده می‌شود.", author:"مالکوم ایکس"},
+  {text:"هر روز کمی بهتر از دیروز باش؛ همین کافی است.", author:"جیم کالینز"},
+  {text:"نابغه کسی است که انرژی‌اش را روی یک هدف متمرکز می‌کند.", author:"توماس ادیسون"},
+  {text:"انضباط شخصی یعنی انتخاب آنچه می‌خواهی‌ترین، به‌جای آنچه الآن دوست داری.", author:"برایان تریسی"},
+  {text:"هیچ‌کس از فردا شروع نکرده؛ همه از یک «امروز» شروع کرده‌اند.", author:"ناشناس"},
+  {text:"روی کارهایی تمرکز کن که کنترلت رویشان بیشتر است: تلاش، تمرین، تکرار.", author:"کارول دوک"},
+  {text:"درس خواندن مجازات نیست؛ سرمایه‌گذاری روی نسخهٔ بهتری از خودت است.", author:"ناشناس"},
+  {text:"شجاعت یعنی ادامه دادن، حتی وقتی نتیجه را هنوز نمی‌بینی.", author:"وینستون چرچیل"},
+  {text:"اگر خسته شدی، یاد بگیر استراحت کنی، نه اینکه رها کنی.", author:"بنکسای"},
+  {text:"موفقیت ۱٪ الهام و ۹۹٪ عرق ریختن است.", author:"توماس ادیسون"},
+  {text:"بزرگ‌ترین رقیب تو، خودِ دیروزی‌ات است.", author:"ناشناس"},
+  {text:"رویاهایت را کوچک نکن؛ عادت‌هایت را بزرگ کن.", author:"ناشناس"}
+];
+
+const dailyAdvice = [
+  "امروز قبل از شروع درس جدید، ۳۰ دقیقه مرور از خلاصه‌ها داشته باش.",
+  "۲ سری تست از مباحثی که هفتهٔ قبل خواندی بزن تا فراموش نشوند.",
+  "یک بازه ۴۵ دقیقه‌ای فقط برای مرور غلط‌های آزمون قبلی بگذار.",
+  "امروز فقط یک مبحث خاص را از اول تا آخر مرور کن، نه چند مبحث پراکنده.",
+  "قبل از خواب، ۱۵ دقیقه تیترهای دروس کلیدی این هفته را مرور کن.",
+  "اگر عقب‌افتادگی داری، امروز به جای درس جدید، فقط جبران کن.",
+  "یک بار برنامهٔ این هفته‌ات را نگاه کن و ۱–۲ جا را واقع‌بینانه اصلاح کن.",
+  "امروز در هر درس فقط روی «نقاط ضعف» تمرکز کن، نه چیزهای جدید.",
+  "برای هر مبحثی که می‌خوانی، یک سوال تشریحی برای خودت طراحی کن.",
+  "در پایان روز، ۵ نکتهٔ مهم امروز را روی یک برگه‌ی کوچک بنویس."
+];
+
+const weeklyAdviceByDay = [
+  "شنبه را محکم شروع کن؛ امروز درس‌های سنگین‌تر را جدی‌تر بخوان، شروع هفته لحن کل هفته را می‌سازد.",
+  "یکشنبه روز خوبی برای تثبیت مباحثِ دیروز است؛ وقت بیشتری برای مرور بذار، نه فقط درس جدید.",
+  "دوشنبه را به جمع‌کردن عقب‌ماندگی‌های کوچک اختصاص بده تا آخر هفته انباشته نشوند.",
+  "سه‌شنبه روز طلایی برای عمومی‌هاست؛ حداقل یک عمومی را امروز ببند.",
+  "چهارشنبه بهترین زمان برای جمع‌بندی و آماده‌شدن برای آزمون/آزمونکِ آخر هفته است.",
+  "پنج‌شنبه با آزمون و تحلیل بگذرد عالی است؛ کیفیت تحلیل مهم‌تر از عدد تراز است.",
+  "جمعه را تبدیل کن به روز ریکاوری هوشمند: مرور سبک + استراحت باوجدان."
+];
+
+function save(){localStorage.setItem(KEY,JSON.stringify(db));}
+function k(d){let x=new Date(d);x.setHours(0,0,0,0);return x.toISOString().slice(0,10);}
+function addDays(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return k(x);}
+
+// جلالی
+function toJalali(gDate){
+  let gy = gDate.getFullYear();
+  let gm = gDate.getMonth()+1;
+  let gd = gDate.getDate();
+  let g_d_m = [0,31,59,90,120,151,181,212,243,273,304,334];
+  let jy, jm, jd;
+  let gy2 = (gm > 2) ? (gy + 1) : gy;
+  let days = 355666 + (365 * gy) + Math.floor((gy2 + 3) / 4)
+    - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400)
+    + gd + g_d_m[gm-1];
+  jy = -1595 + 33 * Math.floor(days / 12053);
+  days = days % 12053;
+  jy += 4 * Math.floor(days / 1461);
+  days = days % 1461;
+  if (days > 365) {
+    jy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  if (days < 186) {
+    jm = 1 + Math.floor(days / 31);
+    jd = 1 + (days % 31);
+  } else {
+    jm = 7 + Math.floor((days - 186) / 30);
+    jd = 1 + ((days - 186) % 30);
+  }
+  return {jy, jm, jd};
+}
+function pad2(n){return (n<10?"0":"")+n;}
+function formatJalali(date){
+  let j=toJalali(date);
+  return j.jy+"/"+pad2(j.jm)+"/"+pad2(j.jd);
+}
+
+// روز سال
+function dayOfYear(d){
+  let start=new Date(d.getFullYear(),0,1);
+  start.setHours(0,0,0,0);
+  let diff=d.getTime()-start.getTime();
+  return Math.floor(diff/86400000);
+}
+function daysToExam(){
+  if(!db.examDate) return null;
+  let now=new Date();
+  let target=new Date(db.examDate+"T00:00:00");
+  let diffMs = target-now;
+  return Math.floor(diffMs/86400000);
+}
+
+// تم
+function applyTheme(){
+  const body=document.body;
+  if(db.settings && db.settings.theme==="light"){
+    body.classList.add("light");
+  } else {
+    body.classList.remove("light");
+  }
+}
+
+// خوشامد + استریک + نوع روز
+function getTodayIndex(){
+  let d=new Date();
+  let g=d.getDay();
+  return (g+1)%7;
+}
+
+function computeProductive(dayKey){
+  let pts=(db.points.history && db.points.history[dayKey])||0;
+  let tests=db.tests[dayKey]||0;
+  let studyObj=db.study[dayKey]||{};
+  let hours=Object.values(studyObj).reduce((a,b)=>a+(+b||0),0);
+  return (pts>=20) || (tests>=20) || (hours>=1);
+}
+
+function computeStreak(){
+  // current streak
+  let today=new Date();
+  let cur=0;
+  for(let i=0;i<400;i++){
+    let d=new Date(today);
+    d.setDate(today.getDate()-i);
+    let key=k(d);
+    if(computeProductive(key)) cur++;
+    else break;
+  }
+  // best streak
+  let keys=Object.keys(db.points.history||{}).sort();
+  let best=0, run=0;
+  let prev=null;
+  keys.forEach(key=>{
+    if(!computeProductive(key)) {run=0;prev=null;return;}
+    if(!prev){run=1;}
+    else{
+      let d1=new Date(prev), d2=new Date(key);
+      let diff=(d2-d1)/86400000;
+      if(diff===1) run++; else run=1;
+    }
+    if(run>best) best=run;
+    prev=key;
+  });
+  return {current:cur,best:best};
+}
+
+function greetingText(){
+  let h=new Date().getHours();
+  if(h<6) return "سلام نیمه‌شب‌خوان 😊";
+  if(h<12) return "صبح بخیر، امروز رو محکم شروع کن 💪";
+  if(h<18) return "عصر بخیر، وقت طلایی تست و مرورِ عمیق!";
+  return "شب بخیر، وقت جمع‌بندی و آرام‌کردن ذهنه 🌙";
+}
+
+function renderGreeting(){
+  let gEl=document.getElementById("greeting-text");
+  let sEl=document.getElementById("streak-info");
+  let dEl=document.getElementById("daytype-info");
+  let sel=document.getElementById("day-type-select");
+  if(!gEl||!sEl||!dEl||!sel) return;
+
+  gEl.textContent=greetingText();
+
+  let st=computeStreak();
+  if(st.current>0){
+    sEl.textContent="🔥 استریک امروز: "+st.current+" روز پشت‌سرهم روزهای نسبتاً خوب. (بیشترین: "+st.best+" روز)";
+  }else{
+    sEl.textContent="امروز می‌تواند شروع یک استریک جدید باشد؛ فقط کافی است امروز را خیلی هم بد نگذرانى.";
+  }
+
+  let todayKey=k(new Date());
+  let t=db.dayTypes[todayKey]||"normal";
+  sel.value=t;
+  let text="";
+  if(t==="light") text="امروز را سبک انتخاب کرده‌ای؛ برای ریکاوری، حداقل یک کار مهم کوچک انجام بده.";
+  else if(t==="heavy") text="امروز روز سنگین است؛ حواست به خواب، تغذیه و استراحت‌های کوتاه هم باشد.";
+  else text="روز معمولی؛ تعادل بین تست، درس جدید و مرور را حفظ کن.";
+  dEl.textContent="حالت امروز: "+text;
+}
+
+function renderPersonalQuotesList(){
+  let el=document.getElementById("personal-quotes-list");
+  if(!el) return;
+  if(!db.personalQuotes.length){
+    el.textContent="هنوز جمله‌ای ثبت نکرده‌ای.";
+    return;
+  }
+  el.innerHTML="جمله‌های ذخیره‌شده:<br>"+db.personalQuotes.map((q,i)=> (i+1)+". "+q).join("<br>");
+}
+
+// نکته امروز
+function renderTips(){
+  let card=document.getElementById("tips-card");
+  if(!card) return;
+  if(db.settings.tipsEnabled===false){
+    card.style.display="none";return;
+  }
+  card.style.display="block";
+  let d=new Date();
+  let n=dayOfYear(d);
+  let dayIdx = getTodayIndex();
+  let tipEducEl=document.getElementById("tip-educ");
+  let tipMotivEl=document.getElementById("tip-motiv");
+  let tipIcon=document.getElementById("tip-day-icon");
+  let tipPersonal=document.getElementById("tip-personal");
+  if(tipEducEl) tipEducEl.textContent="📚 "+tipsEduc[n%tipsEduc.length];
+  let q = quotes[n%quotes.length];
+  if(tipMotivEl) tipMotivEl.textContent="💬 "+q.text+" — "+q.author;
+  if(tipIcon) tipIcon.textContent = dayIcons[dayIdx] || "📚";
+
+  if(tipPersonal){
+    if(db.personalQuotes.length){
+      let idx=n % db.personalQuotes.length;
+      tipPersonal.textContent="⭐ جمله‌ی خودت: "+db.personalQuotes[idx];
+    }else{
+      tipPersonal.textContent="";
+    }
+  }
+}
+
+// مشاوره امروز
+function renderAdviceToday(){
+  let card=document.getElementById("advice-card");
+  if(!card) return;
+  let d = new Date();
+  let doy = dayOfYear(d);
+  let dayIdx = getTodayIndex();
+  let elDaily = document.getElementById("advice-daily");
+  let elWeekly = document.getElementById("advice-weekly");
+  let elExam = document.getElementById("advice-exam");
+
+  if(elDaily){
+    elDaily.textContent = "📌 "+dailyAdvice[doy % dailyAdvice.length];
+  }
+
+  if(elWeekly){
+    let wText = weeklyAdviceByDay[dayIdx] || "";
+    elWeekly.textContent = wText ? ("🗓 "+wText) : "";
+  }
+
+  if(elExam){
+    let parts=[];
+    let dte = daysToExam();
+    if(dte!==null){
+      if(dte > 200){
+        parts.push("الان دورهٔ ساختن عادت‌هاست؛ روی ثبات و روتین تمرکز کن، نه روی نتیجه.");
+      } else if(dte > 100){
+        parts.push("کم‌کم زمانِ جمع کردن مباحث پایه و شروع آزمون‌های جدی‌تر است.");
+      } else if(dte > 40){
+        parts.push("بخش مهمی از زمانت را به مرور و آزمون شبیه‌ساز اختصاص بده؛ درس جدید کمتر، مرور بیشتر.");
+      } else if(dte >= 0){
+        if(dte <= 30){
+          parts.push("وارد ۳۰ روز طلایی شدی؛ درس جدید تقریباً ممنوع، تمرکز اصلی روی جمع‌بندی، مرور و آزمون شبیه‌ساز است.");
+          parts.push("هر روز یک بازه آزمون زمان‌دار از مباحث پرتکرار + مرور غلط‌های قدیمی داشته باش. خواب، تغذیه و آرامش ذهن در این بازه خودش بخشی از برنامه است.");
+        } else {
+          parts.push("در این بازه، هر تست تحلیلی و هر مرور، مستقیماً روی نتیجهٔ کنکور اثر می‌گذارد.");
+        }
+      }
+    }
+
+    if(doy % 3 === 0){
+      parts.push("امروز حداقل ۳۰ دقیقه مرور کلی از خلاصه‌ها و تست‌های علامت‌دار داشته باش.");
+    }
+    if(doy % 7 === 0){
+      parts.push("یک مرور هفتگی انجام بده: مباحث ۷ روز اخیر را تیتر‌تیتر نگاه کن، بدون وسواس.");
+    }
+
+    let todayKey=k(new Date());
+    let dt=db.dayTypes[todayKey]||"normal";
+    if(dt==="light"){
+      parts.push("چون امروز روز سبک است، حداقل یک کار کلیدی کوچک انجام بده تا احساس پیشرفت حفظ شود.");
+    } else if(dt==="heavy"){
+      parts.push("چون امروز روز سنگین است، بین بلوک‌های فشردهٔ مطالعه، استراحت کوتاه باکیفیت و خواب مناسب را فراموش نکن.");
+    }
+
+    if(parts.length===0){
+      parts.push("امروز طبق برنامهٔ ثابت پیش برو و حداقل یک بازهٔ کوتاه را فقط به مرور اختصاص بده.");
+    }
+
+    elExam.textContent = "🔁 "+parts.join(" ");
+  }
+}
+
+function ensureRewardPlan(){
+  const DAYS = 365;
+  if(!Array.isArray(db.rewardPlan)) db.rewardPlan=[];
+  while(db.rewardPlan.length < DAYS){
+    let idx = Math.floor(Math.random()*movies.length);
+    db.rewardPlan.push(idx);
+  }
+  save();
+}
+function getMovieForReward(n){
+  ensureRewardPlan();
+  const DAYS = db.rewardPlan.length;
+  let planIndex = (n-1) % DAYS;
+  let movieIndex = db.rewardPlan[planIndex] % movies.length;
+  return movies[movieIndex];
+}
+
+// مرجع هفته زوج
+const REF_WEEK_START = new Date("2024-12-07T00:00:00");
+function getWeekType(dateObj){
+  let d0=new Date(REF_WEEK_START.getTime());
+  d0.setHours(0,0,0,0);
+  let d1=new Date(dateObj.getTime());
+  d1.setHours(0,0,0,0);
+  let diffDays=Math.floor((d1-d0)/86400000);
+  let diffWeeks=Math.floor(diffDays/7);
+  return (diffWeeks % 2 === 0) ? "even" : "odd";
+}
+
+// امتیاز
+function addPoints(amount){
+  if(amount<=0) return;
+  let today=k(new Date());
+  if(!db.points.history) db.points.history={};
+  if(!db.points.history[today]) db.points.history[today]=0;
+  db.points.history[today]+=amount;
+  db.points.total=(db.points.total||0)+amount;
+  save();
+  renderPoints();
+  renderDashboard();
+  renderBadges();
+}
+
+function computeRewardProgress(total){
+  let base=1000;
+  let step=200;
+  let used=0;
+  let need=base;
+  let count=0;
+  while(total >= used+need){
+    used+=need;
+    count++;
+    need+=step;
+  }
+  return {
+    count, used,
+    nextNeeded:need,
+    nextThreshold:used+need
+  };
+}
+
+function renderPoints(){
+  let today=k(new Date());
+  let todayPoints=(db.points.history && db.points.history[today])||0;
+  let total=db.points.total||0;
+  let elToday=document.getElementById("points-today");
+  let elTotal=document.getElementById("points-total");
+  let rewardBox=document.getElementById("reward-box");
+  if(elToday) elToday.textContent="امتیاز امروز: "+todayPoints;
+  if(elTotal) elTotal.textContent="امتیاز کل: "+total;
+  if(!rewardBox) return;
+
+  let prog = computeRewardProgress(total);
+  if(prog.count>0){
+    let currentIndex = prog.count;
+    let movie = getMovieForReward(currentIndex);
+    let hoursMovie = Math.round((movie.runtime/60)*2)/2;
+    let hoursOut = 2;
+    let activeMsg = "";
+    if(db.activeReward && db.activeReward.rewardIndex===currentIndex){
+      activeMsg = "<br>✅ این جایزه برای امروز فعال شده ("+
+        (db.activeReward.type==="movie"?"فیلم":"بیرون رفتن")+
+        ") – پیشنهاد کاهش از عمومی‌ها را در برنامه روز ببین.";
+    }
+    rewardBox.innerHTML =
+      "🎁 تا الان "+prog.count+" جایزهٔ مرحله‌ای باز کرده‌ای.<br>" +
+      "جایزهٔ فعلی (مرحله "+currentIndex+") می‌تواند این‌ها باشد:<br>" +
+      "🎬 فیلم: «"+movie.title+"» ("+movie.en+") – حدود "+hoursMovie+" ساعت<br>" +
+      "🚶‍♂️ بیرون رفتن: حدود "+hoursOut+" ساعت<br><br>" +
+      "<button id='btn-reward-movie' class='btn-soft btn-mini'>فعال کردن به عنوان فیلم 🎬</button> " +
+      "<button id='btn-reward-out' class='btn-soft btn-mini'>فعال کردن به عنوان بیرون رفتن 🚶‍♂️</button><br>" +
+      "برای جایزهٔ بعدی باید مجموع امتیازت به "+prog.nextThreshold+" برسد (حدود "+(prog.nextThreshold-total)+" امتیاز دیگر)."+
+      activeMsg;
+
+    setTimeout(()=>{
+      let bm=document.getElementById("btn-reward-movie");
+      let bo=document.getElementById("btn-reward-out");
+      if(bm) bm.onclick=()=>activateReward("movie",currentIndex,hoursMovie,movie);
+      if(bo) bo.onclick=()=>activateReward("out",currentIndex,hoursOut,null);
+    },0);
+  } else {
+    rewardBox.textContent =
+      "هنوز به اولین آستانهٔ جایزه نرسیدی. برای جایزهٔ اول باید مجموع امتیازت به "+
+      computeRewardProgress(total).nextThreshold+
+      " برسد.";
+  }
+}
+
+function activateReward(type,rewardIndex,hours,movie){
+  let todayKey = k(new Date());
+  db.activeReward = {
+    type,
+    rewardIndex,
+    hours,
+    movieTitle: movie ? movie.title : null,
+    movieEn: movie ? movie.en : null,
+    dayKey: todayKey
+  };
+  save();
+  alert("جایزه برای امروز فعال شد. برنامهٔ روز را ببین تا پیشنهاد حذف از عمومی‌ها را ببینی.");
+  renderPoints();
+  renderSelectedDayPlan();
+}
+
+// استریک و داشبورد و نشان‌ها
+function computeWeekRange(baseDate){
+  let base=new Date(baseDate);
+  let weekStart=new Date(base);
+  while(weekStart.getDay()!==6){
+    weekStart.setDate(weekStart.getDate()-1);
+  }
+  let days=[];
+  for(let i=0;i<7;i++){
+    let d=new Date(weekStart);
+    d.setDate(weekStart.getDate()+i);
+    days.push({date:d,key:k(d)});
+  }
+  return {weekStart, days};
+}
+
+function renderDashboard(){
+  let elS=document.getElementById("dashboard-summary");
+  let elD=document.getElementById("dashboard-details");
+  if(!elS||!elD) return;
+  let now=new Date();
+  let {weekStart, days}=computeWeekRange(now);
+  let totalTests=0, totalHours=0, totalReviews=0, sleepSum=0, sleepCount=0;
+  days.forEach(d=>{
+    totalTests += db.tests[d.key] || 0;
+    let st=db.study[d.key] || {};
+    totalHours += Object.values(st).reduce((a,b)=>a+(+b||0),0);
+    let revDone=(db.reviews||[]).filter(r=>r.done && r.due===d.key).length;
+    totalReviews += revDone;
+    let sl=db.sleep[d.key];
+    if(sl && typeof sl.hours==="number"){
+      sleepSum+=sl.hours;
+      sleepCount++;
+    }
+  });
+  let avgSleep = sleepCount? (sleepSum/sleepCount):0;
+
+  elS.textContent="این هفته تقریباً "+totalHours.toFixed(1)+" ساعت مطالعه، "+totalTests+" تست و "+totalReviews+" مرور انجام دادی.";
+  elD.textContent="میانگین خواب این هفته: "+(avgSleep?avgSleep.toFixed(1)+" ساعت":"نامشخص")+" | هفته از "+formatJalali(weekStart)+" شروع شده.";
+}
+
+function computeBadgesData(){
+  // مجموع‌ها
+  let totalTests=0;
+  Object.values(db.tests||{}).forEach(v=> totalTests+=v||0);
+  let totalHours=0;
+  Object.values(db.study||{}).forEach(day=>{
+    totalHours += Object.values(day).reduce((a,b)=>a+(+b||0),0);
+  });
+  let totalReviews=(db.reviews||[]).filter(r=>r.done).length;
+  let sleepGoodDays=0;
+  Object.values(db.sleep||{}).forEach(s=>{
+    if(s && s.hours>=5.5 && s.hours<=8) sleepGoodDays++;
+  });
+  let st=computeStreak();
+
+  let badges=[];
+  if(totalTests>=1000) badges.push("📚 تست‌باز حرفه‌ای – بیش از ۱۰۰۰ تست حل کرده‌ای.");
+  if(totalTests>=5000) badges.push("🔥 تست‌محور – بیش از ۵۰۰۰ تست تا الان.");
+  if(totalHours>=100) badges.push("⏱ ساعت‌ساز – بیش از ۱۰۰ ساعت مطالعه ثبت‌شده.");
+  if(totalHours>=300) badges.push("💪 جنگنده‌ی جدی – بالای ۳۰۰ ساعت مطالعه.");
+  if(totalReviews>=50) badges.push("🔁 استاد مرور – بیش از ۵۰ مرور انجام‌شده.");
+  if(sleepGoodDays>=7) badges.push("😴 خواب منظم – حدود یک هفته خواب نسبتاً منظم داشته‌ای.");
+  if(st.current>=7) badges.push("🥇 استریک‌دار – ۷ روز پشت‌سرهم روزهای خوب.");
+  if(st.best>=14) badges.push("🏆 استریک طلایی – ۱۴ روز استریک یا بیشتر.");
+  return badges;
+}
+
+function renderBadges(){
+  let el=document.getElementById("badges-list");
+  if(!el) return;
+  let badges=computeBadgesData();
+  if(!badges.length){
+    el.textContent="هنوز نشان خاصی نگرفتی؛ با تست، مرور، خواب خوب و استریک، کم‌کم نشان‌ها باز می‌شوند.";
+    return;
+  }
+  // --- AI: پیشنهاد هوشمند برنامه هفته بعد ---
+
+function ai_getLastNDays(n){
+  let arr=[];
+  let today=new Date();
+  for(let i=0;i<n;i++){
+    let d=new Date(today);
+    d.setDate(today.getDate()-i);
+    arr.push({date:d,key:k(d)});
+  }
+  return arr.reverse();
+}
+
+function ai_detectSubject(line){
+  if(!line) return "سایر";
+  if(line.includes("حسابان")) return "حسابان";
+  if(line.includes("فیزیک")) return "فیزیک";
+  if(line.includes("شیمی")) return "شیمی";
+  if(line.includes("هندسه")) return "هندسه";
+  if(line.includes("زبان") || line.includes("🎧")) return "زبان";
+  if(line.includes("فارسی") || line.includes("📘")) return "فارسی/عمومی";
+  if(line.includes("دینی")) return "دینی";
+  if(line.includes("آزمون")) return "آزمون/تحلیل";
+  return "سایر";
+}
+
+function ai_computeWeekStats(){
+  let days = ai_getLastNDays(7);
+  if(!days.length) return null;
+
+  let totalTests=0;
+  let totalHours=0;
+  let totalSleep=0;
+  let sleepCount=0;
+  let subjectHours={};
+  let dayTypesCount={normal:0,light:0,heavy:0};
+
+  days.forEach(d=>{
+    let key=d.key;
+
+    // تست‌ها
+    totalTests += db.tests[key] || 0;
+
+    // ساعت مطالعه
+    let st=db.study[key] || {};
+    Object.keys(st).forEach(line=>{
+      let h=+st[line] || 0;
+      totalHours += h;
+      let subj=ai_detectSubject(line);
+      subjectHours[subj]=(subjectHours[subj]||0)+h;
+    });
+
+    // خواب
+    let sl=db.sleep[key];
+    if(sl && typeof sl.hours==="number"){
+      totalSleep += sl.hours;
+      sleepCount++;
+    }
+
+    // نوع روز
+    let dt=db.dayTypes[key] || "normal";
+    if(!dayTypesCount[dt]) dayTypesCount[dt]=0;
+    dayTypesCount[dt]++;
+  });
+
+  let nDays = days.length;
+  let avgTests = totalTests / nDays;
+  let avgHours = totalHours / nDays;
+  let avgSleep = sleepCount ? (totalSleep / sleepCount) : 0;
+
+  return {
+    days,
+    totalTests,
+    avgTests,
+    totalHours,
+    avgHours,
+    avgSleep,
+    subjectHours,
+    dayTypesCount
+  };
+}
+
+function ai_buildSuggestion(stats){
+  if(!stats) return "داده‌ی کافی برای ساختن پیشنهاد ندارم.";
+
+  let parts = [];
+
+  // خلاصه کلی
+  parts.push(
+    "در ۷ روز گذشته به‌طور متوسط حدود "+
+    stats.avgHours.toFixed(1)+" ساعت مطالعه در روز و "+
+    stats.avgTests.toFixed(0)+" تست در روز داشته‌ای."
+  );
+
+  if(stats.avgSleep){
+    parts.push(
+      "میانگین خواب ثبت‌شده‌ات حدود "+
+      stats.avgSleep.toFixed(1)+" ساعت بوده."
+    );
+  }
+
+  // تحلیل خواب
+  if(stats.avgSleep && stats.avgSleep < 5.5){
+    parts.push("خوابت کمی کم است؛ برای هفتهٔ بعد حداقل یک ساعت خواب بیشتر در بعضی شب‌ها در نظر بگیر تا تمرکزت بالا برود.");
+  } else if(stats.avgSleep && stats.avgSleep > 8){
+    parts.push("خوابت نسبتاً بالاست؛ اگر احساس کسالت نمی‌کنی مشکلی نیست، ولی می‌توانی کمی از خواب اضافه را به مرور سبک تبدیل کنی.");
+  } else if(stats.avgSleep){
+    parts.push("خوابت حدوداً در بازهٔ مناسب است؛ همین الگوی خواب را سعی کن حفظ کنی.");
+  }
+
+  // درس‌های قوی و ضعیف
+  let subs = Object.keys(stats.subjectHours);
+  if(subs.length){
+    subs.sort((a,b)=>stats.subjectHours[b]-stats.subjectHours[a]);
+
+    let strong = subs.slice(0,2);
+    let weak = subs.slice(-2);
+
+    if(strong.length){
+      parts.push(
+        "بیشترِ ساعت مطالعه‌ات روی این درس‌ها بوده: "+
+        strong.map(s=>s+" ("+stats.subjectHours[s].toFixed(1)+"h)").join("، ")+"؛ این‌ها نقاطِ نسبتاً قوی تو هستند."
+      );
+    }
+    if(weak.length && subs.length>2){
+      parts.push(
+        "کم‌تر روی این‌ها وقت گذاشتی: "+
+        weak.map(s=>s+" ("+stats.subjectHours[s].toFixed(1)+"h)").join("، ")+"؛ برای هفتهٔ بعد کمی آن‌ها را تقویت کن."
+      );
+    }
+  }
+
+  // تحلیل نوع روزها
+  let dt=stats.dayTypesCount;
+  let totalDayTypes=(dt.normal||0)+(dt.light||0)+(dt.heavy||0);
+  if(totalDayTypes>0){
+    parts.push(
+      "در ثبت حالت روزها، "+(dt.normal||0)+" روز معمولی، "+
+      (dt.light||0)+" روز سبک و "+(dt.heavy||0)+" روز سنگین داشتی."
+    );
+    if((dt.heavy||0) >= 3){
+      parts.push("تعداد روزهای سنگین نسبتاً زیاد است؛ هفتهٔ بعد سعی کن بین روزهای سنگین و سبک تعادل بیشتری ایجاد کنی.");
+    } else if((dt.light||0) >= 3){
+      parts.push("روزهای سبک نسبتاً زیاد بوده‌اند؛ هفتهٔ بعد ۱–۲ روز را کمی جدی‌تر و با تست زمان‌دار بیشتری ببند.");
+    }
+  }
+
+  // پیشنهاد ساختار هفته بعد
+  parts.push(
+    "پیشنهاد کلی برای هفتهٔ بعد:\n"+
+    "• دو یا سه بازهٔ ۴۵–۶۰ دقیقه‌ای «تست زمان‌دار» در هفته اضافه کن، مخصوصاً روی درس‌های ضعیف‌تر.\n"+
+    "• حداقل دو بار در هفته یک «آزمون شبیه‌ساز» کوتاه (۶۰–۷۵ دقیقه) از مباحث ترکیبی داشته باش.\n"+
+    "• اگر خواب کم داشتی، ۳۰–۶۰ دقیقه از اسکرول و کارهای پر دوپامین را کم کن و به خوابِ شب اضافه کن.\n"+
+    "• حداقل سه روز هفته، روزت را با یک بلوک مطالعه‌ی نسبتاً سنگین (حسابان/فیزیک/شیمی) شروع کن، نه با عمومی.\n"+
+    "• برای عمومی‌ها (دینی، فارسی، زبان) هر روز ۲۰–۳۰ دقیقه مرور پراکنده بگذار تا درگیری روزانه حفظ شود."
+  );
+
+  return parts.join(" ");
+}
+
+function ai_renderPreview(){
+  let el=document.getElementById("ai-week-preview");
+  if(!el) return;
+
+  if(db.aiWeekProposal && db.aiWeekProposal.text){
+    let txt = db.aiWeekProposal.text;
+    if(db.aiWeekAccepted && db.aiWeekAccepted.created===db.aiWeekProposal.created){
+      el.innerHTML =
+        "<b>پیشنهاد ساخته‌شده برای هفتهٔ بعد (قبول شده):</b><br><br>"+
+        txt;
+    } else {
+      el.innerHTML =
+        "<b>پیشنهاد ساخته‌شده برای هفتهٔ بعد:</b><br><br>"+
+        txt+
+        "<br><br><span style='font-size:11px;'>اگر با این برنامه موافقی، روی دکمهٔ «قبول» بزن؛ اگر نه، می‌توانی بگذاری همان برنامهٔ ثابت قبلی بماند.</span>";
+    }
+  } else {
+    el.textContent="هنوز پیشنهادی ساخته نشده. روی دکمهٔ بالا بزن.";
+  }
+}
+  el.innerHTML=badges.map(b=>"• "+b).join("<br>");
+}
+// --- AI: ساخت برنامه پیشنهادی هفته بعد ---
+function ai_buildNextWeekPlan(){
+
+  // 1) گرفتن داده ۷ روز اخیر
+  let last = ai_getLastNDays(7);
+
+  // 2) میانگین‌ها
+  let avgTests = last.avgTests;
+  let avgHours = last.avgHours;
+
+  // 3) معیار هوشمند
+  let level;
+  if(avgHours < 2) level = "low";
+  else if(avgHours < 4) level = "mid";
+  else level = "high";
+
+  // 4) ایجاد برنامه جدید بر اساس سطح
+  let newPlan = [];
+
+  for(let i=0;i<7;i++){
+    let day = [];
+
+    if(level === "low"){
+      day.push("10:00–11:00 📘 عمومی سبک");
+      day.push("11:15–12:00 ✍️ تست سبک (10–15)");
+      day.push("14:00–15:00 🔢 یک درس مهم ولی کوتاه");
+      day.push("22:00–22:15 🧠 مرور شبانه 5 نکته");
+    }
+
+    else if(level === "mid"){
+      day.push("09:00–10:20 🔢 درس اصلی روز");
+      day.push("10:30–12:00 ✍️ تست 20–30 تایی");
+      day.push("14:00–15:30 ⚡ رفع اشکال + تحلیل");
+      day.push("22:00–22:20 🧠 مرور خلاصه‌ها");
+    }
+
+    else { // high
+      day.push("08:30–10:30 🔥 مطالعه عمیق بدون گوشی");
+      day.push("10:40–12:40 ✍️ تست سنگین 40–60");
+      day.push("14:00–16:00 🔬 حل مسائل سخت + تحلیل حرفه‌ای");
+      day.push("22:00–22:30 🧠 جمع‌بندی آخر شب");
+    }
+
+    newPlan.push(day);
+  }
+
+  return newPlan;
+}
+// نوار هفته
+let selectedDayIndex = getTodayIndex();
+
+function renderWeekBar(){
+  let bar=document.getElementById("week-bar");
+  if(!bar) return;
+  bar.innerHTML="";
+  let todayIdx=getTodayIndex();
+  let today=new Date();
+  let type=getWeekType(today);
+  let lbl=document.getElementById("week-type-label");
+  if(lbl){
+    lbl.textContent = "این هفته: "+(type==="even"?"زوج":"فرد");
+  }
+
+  WEEK_DAYS.forEach((name,idx)=>{
+    let btn=document.createElement("div");
+    btn.className="day-pill";
+    if(idx===selectedDayIndex) btn.classList.add("active");
+    if(idx===todayIdx) btn.classList.add("today");
+    btn.innerHTML = (dayIcons[idx]||"📚")+"<span>"+name+"</span>";
+    btn.onclick=()=>{
+      selectedDayIndex=idx;
+      renderWeekBar();
+      renderSelectedDayPlan();
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function isGeneralSubject(line){
+  return line.includes("📘") || line.includes("🎧") ||
+         line.includes("دینی") || line.includes("فارسی") ||
+         line.includes("عمومی") || line.includes("زبان");
+}
+
+// برنامه ثابت
+const planEven = [
+  [
+    "09:00–10:30 🔢 حسابان",
+    "10:40–12:30 ✍️ تست زمان‌دار حسابان",
+    "13:30–14:20 ⚡ فیزیک",
+    "14:20–14:35 ✍️ تست سریع فیزیک",
+    "14:40–15:50 🧪 شیمی",
+    "15:50–16:10 ✍️ تست شیمی",
+    "19:30–23:00 🎒 کلاس شیمی",
+    "23:00–23:20 🧠 خلاصه ۵ نکته + ۳ تست"
+  ],
+  [
+    "09:00–10:30 ⚡ فیزیک",
+    "10:40–12:30 ✍️ تست فیزیک ترکیبی",
+    "13:30–14:15 🧪 شیمی",
+    "14:15–15:15 📐 هندسه",
+    "15:15–15:30 ✍️ تست هندسه",
+    "15:30–16:30 🎧 زبان",
+    "19:30–23:30 🎒 کلاس حسابان",
+    "23:30–23:50 🧠 مرور + تست"
+  ],
+  [
+    "09:00–10:30 🧪 شیمی",
+    "10:40–12:30 ✍️ تست شیمی با غلط‌یابی",
+    "13:30–14:15 🔢 رفع اشکال حسابان",
+    "14:15–14:30 ✍️ تست حسابان",
+    "14:30–14:55 📘 فارسی",
+    "14:55–15:15 ✍️ تست فارسی",
+    "15:15–15:35 🎧 زبان",
+    "19:30–23:30 🎒 کلاس حسابان",
+    "23:30–23:50 🧠 مرور + تست"
+  ],
+  [
+    "09:00–10:00 📘 دینی",
+    "10:00–10:30 ✍️ تست دینی",
+    "10:45–11:15 🎧 زبان",
+    "11:30–12:15 🔄 عمومی چرخشی",
+    "13:30–14:30 📐 هندسه",
+    "14:30–14:45 ✍️ تست هندسه",
+    "15:00–19:00 🎒 کلاس فیزیک",
+    "19:30–23:30 🎒 کلاس هندسه",
+    "23:30–23:45 🧠 مرور ۵ نکته"
+  ],
+  [
+    "09:00–10:30 🔢 حسابان",
+    "10:40–12:30 ✍️ تست ترکیبی حسابان",
+    "13:30–14:30 🧪 شیمی",
+    "14:30–15:30 ⚡ فیزیک",
+    "15:30–16:45 ✍️ تست فیزیک زمان‌دار",
+    "19:30–23:00 🎒 کلاس شیمی",
+    "23:00–23:15 🧠 مرور"
+  ],
+  [
+    "09:00–12:00 📝 آزمون",
+    "13:30–15:00 🔍 تحلیل آزمون حرفه‌ای",
+    "15:00–15:45 🎧 زبان",
+    "19:20–22:00 📚 مرور خلاصه‌ها",
+    "22:00–22:15 🧠 جمع‌بندی هفته"
+  ],
+  [
+    "09:00–13:20 🎒 کلاس‌های عقب‌افتاده",
+    "14:00–16:00 📚 مرور هفتگی سه‌مرحله‌ای",
+    "16:00–17:00 🔥 آزمون معجون فیزیک",
+    "17:00–20:00 🌿 استراحت",
+    "23:00–23:30 🧠 تحلیل شبانه"
+  ]
+];
+
+const planOdd = [
+  [...planEven[0]],
+  [...planEven[1]],
+  [...planEven[2]],
+  [...planEven[3]],
+  [...planEven[4]],
+  [
+    "09:00–12:00 🎒 کلاس‌های عقب‌افتاده + مرور سنگین",
+    "13:30–15:00 📚 مرور جمع‌بندی آزمون‌ها و غلط‌ها",
+    "17:00–20:00 📝 آزمون شبیه‌ساز اصلی"
+  ],
+  [
+    "09:00–10:30 📚 مرور سبک/جمع‌بندی هفتگی",
+    "10:30–12:30 🎒 کلاس عقب‌افتاده (۲ ساعت)",
+    "13:30–16:00 🔍 تحلیل آزمون",
+    "16:00–20:00 🌿 ریکاوری کامل"
+  ]
+];
+
+// برنامه روز انتخاب‌شده
+function renderSelectedDayPlan(){
+  let titleEl=document.getElementById("selected-day-title");
+  let subEl=document.getElementById("selected-day-sub");
+  let dateEl=document.getElementById("selected-day-date");
+  let iconEl=document.getElementById("selected-day-icon");
+  let container=document.getElementById("selected-day-plan");
+  if(!titleEl||!subEl||!container) return;
+
+  let today=new Date();
+  let type=getWeekType(today);
+  let plan = (type==="even") ? planEven : planOdd;
+  let icon = dayIcons[selectedDayIndex] || "📚";
+
+  let weekStart=new Date(today);
+  while(weekStart.getDay()!==6){
+    weekStart.setDate(weekStart.getDate()-1);
+  }
+  let selDate=new Date(weekStart);
+  selDate.setDate(weekStart.getDate()+selectedDayIndex);
+  let jStr = formatJalali(selDate);
+
+  titleEl.textContent = "برنامه "+WEEK_DAYS[selectedDayIndex];
+  if(iconEl) iconEl.textContent = icon;
+  subEl.textContent = (type==="even" ? "هفتهٔ زوج" : "هفتهٔ فرد") + " – این هفته";
+  if(dateEl) dateEl.textContent = "تاریخ شمسی: "+jStr;
+
+  container.innerHTML="";
+  let items = plan[selectedDayIndex] || [];
+  if(!items.length){
+    let p=document.createElement("div");
+    p.className="subtitle";
+    p.textContent="برای این روز در این نوع هفته برنامه‌ی ثابتی تعریف نشده.";
+    container.appendChild(p);
+    return;
+  }
+
+  let todayKey=k(new Date());
+  if(!db.study[todayKey]) db.study[todayKey]={};
+  if(!db.planDone[todayKey]) db.planDone[todayKey]={};
+
+  let ul=document.createElement("ul");
+  ul.className="list";
+
+  items.forEach(line=>{
+    let li=document.createElement("li");
+    li.className="item";
+
+    let header=document.createElement("div");
+    header.className="item-header";
+
+    let titleSpan=document.createElement("div");
+    titleSpan.className="item-title";
+    titleSpan.textContent=line;
+
+    let rightBox=document.createElement("div");
+    rightBox.style.display="flex";
+    rightBox.style.gap="4px";
+
+    let done = db.planDone[todayKey][line]===true;
+    let btnDone=document.createElement("button");
+    btnDone.className="btn-soft btn-mini";
+    btnDone.textContent = done ? "✔ انجام شد" : "انجام شد";
+    if(done) btnDone.disabled=true;
+    btnDone.onclick=()=>{
+      if(done) return;
+      db.planDone[todayKey][line]=true;
+      save();
+      addPoints(3);
+      renderSelectedDayPlan();
+    };
+    rightBox.appendChild(btnDone);
+
+    let btn=document.createElement("button");
+    btn.className="btn-soft btn-mini";
+    btn.textContent="⏱ ثبت ساعت";
+    btn.onclick=()=>{
+      let prev=db.study[todayKey][line]||0;
+      let val=prompt("چند ساعت امروز برای این مورد خواندی؟ (مثلاً 1.5)");
+      if(val===null) return;
+      val=val.replace(",",".");
+
+      let h=parseFloat(val);
+      if(isNaN(h) || h<0) { alert("عدد معتبر نیست."); return; }
+      db.study[todayKey][line]=h;
+      let delta=h-prev;
+      if(delta>0){
+        addPoints(Math.round(delta*2));
+      }
+      save();
+      renderSelectedDayPlan();
+      renderDashboard();
+      renderBadges();
+    };
+    rightBox.appendChild(btn);
+
+    header.appendChild(titleSpan);
+    header.appendChild(rightBox);
+    li.appendChild(header);
+
+    let hNow=db.study[todayKey][line]||0;
+    let meta=document.createElement("div");
+    meta.className="item-meta";
+    let info=[];
+    if(hNow>0) info.push("⏱ امروز "+hNow+" ساعت ثبت شده");
+    if(done) info.push("✔ این بخش را انجام دادی");
+    if(!info.length) info.push("⏳ هنوز انجام/ساعتی ثبت نکردی");
+    meta.textContent = info.join(" | ");
+    li.appendChild(meta);
+
+    ul.appendChild(li);
+  });
+  container.appendChild(ul);
+
+  if(db.activeReward && db.activeReward.dayKey===todayKey){
+    let hours=db.activeReward.hours||2;
+    let minutes=Math.round(hours*60);
+    let slot=30;
+    let generalIdx=[];
+    items.forEach((line,idx)=>{
+      if(isGeneralSubject(line)) generalIdx.push(idx);
+    });
+    if(generalIdx.length===0){
+      generalIdx = items.map((_,i)=>i);
+    }
+    let cuts={};
+    let i=0;
+    while(minutes>0 && generalIdx.length>0){
+      let idx=generalIdx[i%generalIdx.length];
+      cuts[idx]=(cuts[idx]||0)+slot;
+      minutes-=slot;
+      i++;
+    }
+
+    let suggest=document.createElement("div");
+    suggest.className="item";
+    let t=document.createElement("div");
+    t.className="item-title";
+    t.textContent="🎁 پیشنهاد اجرای جایزهٔ امروز ("+
+      (db.activeReward.type==="movie"?"فیلم":"بیرون رفتن")+
+      " – حدود "+hours+" ساعت)";
+    suggest.appendChild(t);
+
+    let meta=document.createElement("div");
+    meta.className="item-meta";
+    if(Object.keys(cuts).length>0){
+      let lines=[];
+      Object.keys(cuts).forEach(kidx=>{
+        let m=cuts[kidx];
+        lines.push("از «"+items[kidx]+"» حدود "+m+" دقیقه کم کن");
+      });
+      meta.innerHTML = lines.join("<br>") +
+        "<br>و این زمان را به صورت یک بلاک آزاد برای جایزه نگه دار.";
+    } else {
+      meta.textContent="برای این روز درس عمومی مشخصی پیدا نشد؛ خودت حدود "+hours+" ساعت از جاهای سبک‌تر کم کن.";
+    }
+    suggest.appendChild(meta);
+    container.appendChild(suggest);
+
+    let block=document.createElement("div");
+    block.className="item";
+    let bt=document.createElement("div");
+    bt.className="item-title";
+    bt.textContent="🎬/🚶‍♂️ بلاک جایزه: حدود "+hours+" ساعت";
+    let bm=document.createElement("div");
+    bm.className="item-meta";
+    if(db.activeReward.type==="movie" && db.activeReward.movieTitle){
+      bm.textContent="پیشنهاد: فیلم «"+db.activeReward.movieTitle+"» ("+db.activeReward.movieEn+").";
+    } else {
+      bm.textContent="پیشنهاد: بیرون رفتن، قدم‌زدن، کافه یا هر چیزی که ذهنت را خالی کند.";
+    }
+    block.appendChild(bt);
+    block.appendChild(bm);
+    container.appendChild(block);
+  }
+}
+
+// برنامه هفتگی
+function renderWeeklyPlan(){
+  let sub=document.getElementById("weekly-plan-sub");
+  let content=document.getElementById("weekly-plan-content");
+  if(!sub || !content) return;
+
+  let base=new Date();
+  base.setDate(base.getDate()+weeklyOffset*7);
+
+  let {weekStart}=computeWeekRange(base);
+
+  let type=getWeekType(weekStart);
+  let labelWeek;
+  if(weeklyOffset===0) labelWeek="هفته جاری";
+  else if(weeklyOffset>0) labelWeek=weeklyOffset+" هفته بعد";
+  else labelWeek = (-weeklyOffset)+" هفته قبل";
+
+  let startJ = formatJalali(weekStart);
+  let endDate=new Date(weekStart);
+  endDate.setDate(weekStart.getDate()+6);
+  let endJ = formatJalali(endDate);
+
+  sub.textContent = labelWeek+" – "+(type==="even"?"زوج":"فرد")+" – ("+startJ+" تا "+endJ+")";
+
+  content.innerHTML="";
+// اگر هفته بعد است و برنامه AI ساخته شده، آن را نشان بده
+let plan;
+if(weeklyOffset === 1 && db.aiNextWeekPlan){
+  plan = db.aiNextWeekPlan;
+} else {
+  plan = type==="even" ? planEven : planOdd;
+};
+  let ul=document.createElement("ul");
+  ul.className="list";
+  let todayIdx=getTodayIndex();
+  let todayKey=k(new Date());
+
+  WEEK_DAYS.forEach((name,idx)=>{
+    let dayPlan = plan[idx] || [];
+    if(!dayPlan.length) return;
+    let li=document.createElement("li");
+    li.className="item weekly-day";
+
+    let dayDate=new Date(weekStart);
+    dayDate.setDate(weekStart.getDate()+idx);
+    let jStr=formatJalali(dayDate);
+    let dKey=k(dayDate);
+    if(weeklyOffset===0 && dKey===todayKey) li.classList.add("weekly-today");
+
+    let title = document.createElement("div");
+    title.className="item-title";
+    title.textContent = (dayIcons[idx]||"📚")+" "+name+" – "+jStr;
+
+    let meta=document.createElement("div");
+    meta.className="item-meta";
+    meta.innerHTML = dayPlan.join("<br>");
+
+    let adv = weeklyAdviceByDay[idx];
+    if(adv){
+      meta.innerHTML += "<br><br><b>مشاوره:</b> "+adv;
+    }
+
+    li.appendChild(title);
+    li.appendChild(meta);
+    ul.appendChild(li);
+  });
+  content.appendChild(ul);
+}
+
+// تب‌های داخل برنامه
+document.querySelectorAll(".nav button").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    let v=b.dataset.view;
+    document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+    document.getElementById("view-"+v).classList.add("active");
+  };
+});
+
+// ناوبری هفته‌ای
+document.getElementById("weekly-prev").onclick=()=>{
+  weeklyOffset--;
+  renderWeeklyPlan();
+};
+document.getElementById("weekly-next").onclick=()=>{
+  weeklyOffset++;
+  renderWeeklyPlan();
+};
+document.getElementById("weekly-current").onclick=()=>{
+  weeklyOffset=0;
+  renderWeeklyPlan();
+};
+// دکمه AI: ساخت برنامه پیشنهادی هفته بعد
+
+let aiBtn = document.getElementById("ai-propose-next");
+let aiStatus = document.getElementById("ai-plan-status");
+
+if(aiBtn && aiStatus){
+  aiBtn.onclick = () => {
+    let plan = ai_buildNextWeekPlan();  // ساخت برنامه با AI
+    db.aiNextWeekPlan = plan;
+    save();
+
+    aiStatus.textContent =
+      "✅ برنامه هوشمند ساخته شد. برای دیدن آن «هفته بعد» را انتخاب کنید.";
+
+    weeklyOffset = 1;
+    renderWeeklyPlan();
+  };
+}
+
+// شمارش معکوس
+function renderExam(){
+  if(!db.examDate){
+    document.getElementById("days-left").textContent="—";
+    document.getElementById("time-left-detail").textContent="";
+    return;
+  }
+  let now=new Date();
+  let target=new Date(db.examDate+"T00:00:00");
+  let diffMs=target-now;
+  if(diffMs<0){
+    document.getElementById("days-left").textContent="0";
+    document.getElementById("time-left-detail").textContent="کنکور گذشته است.";
+    return;
+  }
+  let days=Math.floor(diffMs/86400000);
+  let hours=Math.floor((diffMs%86400000)/3600000);
+  document.getElementById("days-left").textContent=days+" روز";
+  document.getElementById("time-left-detail").textContent=hours+" ساعت دیگر";
+}
+document.getElementById("save-exam").onclick=()=>{
+  let d=document.getElementById("exam-date").value;
+  if(!d)return alert("تاریخ را وارد کن");
+  db.examDate=d;save();renderExam();renderAdviceToday();
+};
+
+// تست‌ها
+function renderTests(){
+  let today=k(new Date());
+  let t=db.tests[today]||0;
+  document.getElementById("tests-info").textContent="تست‌های امروز: "+t;
+}
+document.getElementById("save-tests").onclick=()=>{
+  let t=+document.getElementById("tests-input").value;
+  if(isNaN(t) || t<0){alert("تعداد تست معتبر نیست.");return;}
+  let today=k(new Date());
+  let prev=db.tests[today]||0;
+  db.tests[today]=t;
+  save();renderTests();
+  let delta=t-prev;
+  if(delta>0){
+    addPoints(2*delta);
+  }
+};
+
+// جلسات
+document.getElementById("add-session").onclick=()=>{
+  let s=document.getElementById("subject").value.trim();
+  let t=document.getElementById("topic").value.trim();
+  let kind=document.getElementById("session-kind").value||"spec";
+  let d=document.getElementById("session-date").value||k(new Date());
+  let c=document.getElementById("is-class").checked;
+  if(!s||!t)return alert("درس و موضوع را وارد کن");
+
+  let id=Date.now().toString(36);
+  db.sessions.push({id,subject:s,topic:t,date:d,isClass:c,kind:kind});
+
+  let plan=c?[1,3,7,40]:[1,3,7];
+  plan.forEach(n=>db.reviews.push({
+    id:id+"-"+n,sessionId:id,due:addDays(d,n),days:n,done:false
+  }));
+
+  save();renderSessions();renderReviews();
+  if(kind==="spec") addPoints(10); else addPoints(5);
+};
+
+function renderSessions(){
+  let list=document.getElementById("sessions-list");
+  list.innerHTML="";
+  if(!db.sessions.length){document.getElementById("no-sessions").style.display="block";return;}
+  document.getElementById("no-sessions").style.display="none";
+
+  db.sessions.slice().reverse().forEach(s=>{
+    let li=document.createElement("li");
+    li.className="item";
+    let kindLabel = s.kind==="gen" ? "عمومی" : "تخصصی";
+    li.innerHTML=`<div class='item-title'>${s.subject} – ${s.topic}</div>
+    <div class='item-meta'>${s.date} | ${kindLabel} ${s.isClass?"| کلاس":""}</div>`;
+    list.appendChild(li);
+  });
+}
+
+// مرورها
+function renderReviews(){
+  let today=k(new Date());
+  let list=document.getElementById("review-list");
+  list.innerHTML="";
+  let items=db.reviews.filter(r=>!r.done && r.due===today);
+
+  document.getElementById("no-reviews").style.display = items.length? "none":"block";
+
+  items.forEach(r=>{
+    let s=db.sessions.find(x=>x.id===r.sessionId);
+    let li=document.createElement("li");
+    li.className="item";
+    li.innerHTML=`<div class='item-title'>
+      ${s ? (s.subject + " – " + s.topic) : "جلسه حذف شده"}
+    </div>
+    <div class='item-meta'>مرور ${r.days} روزه</div>`;
+    let b=document.createElement("button");
+    b.className="btn-soft btn-mini";
+    b.textContent="انجام شد";
+    b.onclick=()=>{r.done=true;save();renderReviews();addPoints(5);};
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+}
+
+// نکته‌ها
+document.getElementById("add-note").onclick=()=>{
+  let text=document.getElementById("note-text").value.trim();
+  let d=+document.getElementById("note-delay").value;
+  if(!text)return alert("نکته را وارد کن");
+  let today=k(new Date());
+  db.notes.push({id:Date.now().toString(36),text,remind:addDays(today,d)});
+  save();renderNotes();document.getElementById("note-text").value="";
+  addPoints(1);
+};
+
+function renderNotes(){
+  let list=document.getElementById("notes-list");
+  list.innerHTML="";
+  if(!db.notes.length){document.getElementById("no-notes").style.display="block";return;}
+  document.getElementById("no-notes").style.display="none";
+
+  db.notes.forEach(n=>{
+    let li=document.createElement("li");
+    li.className="item";
+    li.innerHTML=`<div class='item-title'>${n.text}</div>
+    <div class='item-meta'>یادآوری در: ${n.remind}</div>`;
+    let b=document.createElement("button");
+    b.className="btn-soft btn-mini";
+    b.textContent="حذف";
+    b.onclick=()=>{db.notes=db.notes.filter(x=>x.id!==n.id);save();renderNotes();}
+    li.append(b);
+    list.appendChild(li);
+  });
+}
+
+// بردهای کوچک
+function renderWins(){
+  let status=document.getElementById("wins-status");
+  let hist=document.getElementById("wins-history");
+  if(!status||!hist) return;
+  let todayKey=k(new Date());
+  let today=db.wins[todayKey];
+  if(today){
+    status.textContent="بردهای امروز ثبت شده‌اند.";
+  }else{
+    status.textContent="";
+  }
+  // نمایش ۳ روز آخر
+  let keys=Object.keys(db.wins).sort().slice(-3);
+  if(!keys.length){
+    hist.textContent="هنوز بردی ثبت نکرده‌ای.";
+    return;
+  }
+  let lines=keys.map(key=>{
+    return formatJalali(new Date(key))+" – "+db.wins[key];
+  });
+  hist.innerHTML="چند روز اخیر:<br>"+lines.join("<br>");
+}
+
+document.getElementById("wins-save").onclick=()=>{
+  let txt=document.getElementById("wins-text").value.trim();
+  if(!txt){alert("بردهای کوچک امروز را بنویس.");return;}
+  let todayKey=k(new Date());
+  db.wins[todayKey]=txt;
+  save();
+  document.getElementById("wins-text").value="";
+  renderWins();
+  addPoints(2);
+};
+
+// تنظیمات
+function renderSettingsForm(){
+  let s=db.settings||{};
+  let nameInput=document.getElementById("set-name");
+  let tipsInput=document.getElementById("set-tips");
+  let themeInput=document.getElementById("set-theme");
+
+  if(nameInput) nameInput.value=s.name||"";
+  if(tipsInput) tipsInput.checked=(s.tipsEnabled!==false);
+  if(themeInput) themeInput.checked=(s.theme==="light");
+
+  if(s.name){
+    let header=document.getElementById("header-title");
+    if(header) header.textContent="برنامه رتبه‌برتری – "+s.name;
+  }
+}
+document.getElementById("save-settings").onclick=()=>{
+  let s=db.settings||{};
+  s.name=document.getElementById("set-name").value.trim();
+  s.tipsEnabled=document.getElementById("set-tips").checked;
+  s.theme=document.getElementById("set-theme").checked ? "light" : "dark";
+  db.settings=s;save();
+  applyTheme();
+  renderTips();renderSettingsForm();
+  alert("تنظیمات ذخیره شد");
+};
+
+// بک‌آپ
+document.getElementById("backup-export").onclick=()=>{
+  try{
+    let dataStr=JSON.stringify(db);
+    let blob=new Blob([dataStr],{type:"application/json"});
+    let url=URL.createObjectURL(blob);
+    let a=document.createElement("a");
+    a.href=url;
+    a.download="ranker-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    let st=document.getElementById("backup-status");
+    if(st) st.textContent="فایل بک‌آپ دانلود شد.";
+  }catch(e){
+    let st=document.getElementById("backup-status");
+    if(st) st.textContent="خطا در ایجاد بک‌آپ.";
+  }
+};
+
+document.getElementById("backup-import").onchange=(e)=>{
+  let file=e.target.files[0];
+  let st=document.getElementById("backup-status");
+  if(!file){ if(st) st.textContent="فایلی انتخاب نشد."; return;}
+  let reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      let obj=JSON.parse(ev.target.result);
+      db=obj;
+      save();
+      if(st) st.textContent="بک‌آپ با موفقیت بارگذاری شد. صفحه دوباره بارگذاری می‌شود.";
+      setTimeout(()=>location.reload(),800);
+    }catch(err){
+      if(st) st.textContent="فایل معتبر نیست.";
+    }
+  };
+  reader.readAsText(file);
+};
+
+// خواب
+function renderSleep(){
+  let dateInput=document.getElementById("sleep-date");
+  let summary=document.getElementById("sleep-summary");
+  let chart=document.getElementById("sleep-chart");
+  if(!dateInput || !summary || !chart) return;
+
+  let dKey=dateInput.value || k(new Date());
+  let rec=db.sleep[dKey];
+  if(rec){
+    let diff = rec.hours - 6;
+    let sign = diff>0?"+":(diff<0?"":"0");
+    summary.textContent="خواب امروز: "+rec.hours.toFixed(1)+" ساعت | فاصله با هدف ۶ ساعت: "+sign+diff.toFixed(1);
+  } else {
+    summary.textContent="هنوز برای این تاریخ خوابی ثبت نکرده‌ای.";
+  }
+
+  chart.innerHTML="";
+  let today=new Date(dKey);
+  let rows=[];
+  for(let i=6;i>=0;i--){
+    let d=new Date(today);
+    d.setDate(today.getDate()-i);
+    let key=k(d);
+    let r=db.sleep[key];
+    rows.push({date:d,key,hours:r?r.hours:null});
+  }
+  rows.forEach(r=>{
+    let row=document.createElement("div");
+    row.className="sleep-chart-row";
+
+    let label=document.createElement("div");
+    label.className="sleep-label";
+    label.textContent = formatJalali(r.date).slice(5);
+    row.appendChild(label);
+
+    let bar=document.createElement("div");
+    bar.className="sleep-bar";
+    let inner=document.createElement("div");
+    inner.className="sleep-bar-inner";
+    let h = r.hours!=null ? r.hours : 0;
+    let width = Math.max(5, Math.min(10,h)/10*100);
+    inner.style.width = width+"%";
+    bar.appendChild(inner);
+    row.appendChild(bar);
+
+    let txt=document.createElement("div");
+    txt.style.width="40px";
+    txt.style.textAlign="left";
+    txt.style.fontSize="11px";
+    txt.textContent = r.hours!=null? r.hours.toFixed(1)+"h":"—";
+    row.appendChild(txt);
+
+    chart.appendChild(row);
+  });
+}
+
+document.getElementById("save-sleep").onclick=()=>{
+  let dateInput=document.getElementById("sleep-date");
+  let st=document.getElementById("sleep-time").value;
+  let wt=document.getElementById("wake-time").value;
+  if(!st || !wt){alert("ساعت خواب و بیداری را کامل وارد کن.");return;}
+  let key = dateInput.value || k(new Date());
+  let [sh,sm]=st.split(":").map(Number);
+  let [wh,wm]=wt.split(":").map(Number);
+  if(isNaN(sh)||isNaN(sm)||isNaN(wh)||isNaN(wm)){alert("فرمت ساعت نامعتبر است.");return;}
+  let start=sh*60+sm;
+  let end=wh*60+wm;
+  if(end<=start) end+=24*60;
+  let hours = (end-start)/60;
+  db.sleep[key]={sleepTime:st,wakeTime:wt,hours:hours};
+  save();
+  renderSleep();
+  renderDashboard();
+  renderBadges();
+};
+
+// دوپامین – تحلیل عادت‌ها
+function classifyDopamine(h){
+  let minutes = h.minutes || 0;
+  let minStr = minutes>0 ? (" (حدود "+minutes+" دقیقه در روز)") : "";
+  if(h.type==="fast"){
+    return {
+      label:"پر دوپامین و اعتیادآور"+minStr,
+      advice:
+        "۱) این کار را به «جایزه بعد از مطالعه» تبدیل کن، نه شروع روز.<br>"+
+        "۲) براساس ایده‌های «دتوکس دوپامین»، برایش تایم مشخص بگذار (مثلاً ۱۵–۲۰ دقیقه بعد از ۶۰–۹۰ دقیقه درس).<br>"+
+        "۳) نوتیفیکیشن‌های مربوط به این عادت را ببند تا خودش سراغ تو نیاید؛ تو آگاهانه سراغش برو.<br>"+
+        "۴) آن را از صفحهٔ اول موبایل بردار و یک مرحله سخت‌ترش کن (قانون ۲۰ ثانیهٔ عادت اتمی).<br>"+
+        "۵) اگر الان روزی حدود "+minutes+" دقیقه وقت می‌گیرد، سعی کن اول آن را نصف کنی و زمان آزاد را به درس/ورزش بدهی."
+    };
+  }
+  if(h.type==="balanced"){
+    return {
+      label:"متعادل"+minStr,
+      advice:
+        "۱) این عادت اگر داخل چارچوب زمانی باشد، می‌تواند شارژت کند، نه این‌که انرژیت را بدزدد.<br>"+
+        "۲) براساس اصول مدیریت عادت، برایش «شروع و پایان» مشخص کن (مثلاً فقط بعد از شام، حداکثر ۳۰ دقیقه).<br>"+
+        "۳) حواست باشد جای خواب و درس را نگیرد؛ اگر دیدی همیشه بعدش حس گناه داری، کمی حجمش را کم کن.<br>"+
+        "۴) آن را با یک عادت مفید جفت کن؛ مثلاً پیاده‌روی + موسیقی، یا جمع‌کردن اتاق + پادکست.<br>"+
+        "۵) اگر الان حدود "+minutes+" دقیقه در روز است، ببین آیا همین مقدار برایت سالم است یا لازم است کمی کم شود."
+    };
+  }
+  return {
+    label:"کم دوپامین ولی بسیار مفید"+minStr,
+    advice:
+      "۱) این‌ها همان کارهایی‌اند که نسخهٔ آیندهٔ تو را می‌سازند؛ مغز اول با آن‌ها سخت می‌گیرد، بعداً دوست‌شان خواهد داشت.<br>"+
+      "۲) طبق «Atomic Habits»، حجم را کوچک اما ثابت نگه دار (مثلاً هر روز فقط ۲۰ دقیقه، ولی هر روز).<br>"+
+      "۳) آن‌ها را اول روز یا اول هر بلاک مطالعه بگذار تا انرژی تازه‌ات خرج مهم‌ترین کارها شود.<br>"+
+      "۴) بعد از انجام این عادت، حتماً یک پاداش کوچک برای خودت تعریف کن تا مغز یاد بگیرد دوستش داشته باشد.<br>"+
+      "۵) اگر الان حدود "+minutes+" دقیقه برایش وقت می‌گذاری، می‌توانی به مرور کمی آن را زیاد کنی، اما نه به قیمت خواب و پایه‌های اصلی."
+  };
+}
+
+function renderDopamine(){
+  let list=document.getElementById("dop-list");
+  let empty=document.getElementById("dop-empty");
+  if(!list || !empty) return;
+  list.innerHTML="";
+  if(!db.dopHabits.length){
+    empty.style.display="block";
+    return;
+  }
+  empty.style.display="none";
+  db.dopHabits.slice().reverse().forEach(h=>{
+    let li=document.createElement("li");
+    li.className="item";
+    let meta = classifyDopamine(h);
+    li.innerHTML =
+      "<div class='item-title'>"+h.name+"</div>"+
+      "<div class='item-meta'>نوع: "+meta.label+"</div>"+
+      (h.note ? "<div class='item-meta'>توضیح: "+h.note+"</div>" : "")+
+      "<div class='item-meta'>پیشنهاد: <br>"+meta.advice+"</div>";
+    list.appendChild(li);
+  });
+}
+
+document.getElementById("dop-add").onclick=()=>{
+  let name=document.getElementById("dop-name").value.trim();
+  let type=document.getElementById("dop-type").value;
+  let note=document.getElementById("dop-note").value.trim();
+  let minutes=parseInt(document.getElementById("dop-minutes").value,10);
+  if(!name){alert("نام عادت را بنویس.");return;}
+  db.dopHabits.push({
+    id:Date.now().toString(36),
+    name,
+    type,
+    note,
+    minutes: isNaN(minutes)?0:minutes
+  });
+  save();
+  document.getElementById("dop-name").value="";
+  document.getElementById("dop-note").value="";
+  document.getElementById("dop-minutes").value="";
+  renderDopamine();
+};
+
+// تحلیل زندگی روزمره
+function analyzeDiary(){
+  let tagEl=document.getElementById("dop-diary-tag");
+  let textEl=document.getElementById("dop-diary-text");
+  let resEl=document.getElementById("dop-diary-result");
+  if(!tagEl||!textEl||!resEl) return;
+  let tag=tagEl.value;
+  let txt=textEl.value.trim();
+  if(!txt){
+    alert("چند خط از روزت را بنویس.");
+    return;
+  }
+
+  let suggestions=[];
+
+  if(tag==="focus"){
+    suggestions.push("• براساس «Deep Work»، برای خودت دو بلوک ۴۰–۵۰ دقیقه‌ای بدون گوشی در طول روز تعریف کن. قبل هر بلوک، گوشی را در اتاق دیگر بگذار.");
+    suggestions.push("• شروع روز را به‌جای شبکه اجتماعی با ۵ دقیقه مرور برنامه و ۱۵ دقیقه مطالعهٔ سبک آغاز کن.");
+    suggestions.push("• از تکنیک پومودورو استفاده کن: ۲۵ دقیقه تمرکز، ۵ دقیقه استراحت؛ ولی در استراحت گوشی را چک نکن، فقط قدم بزن یا کشش انجام بده.");
+    suggestions.push("• لیست «سه کار مهم امروز» بنویس و فقط روی تمام کردن آن‌ها تمرکز کن، نه روی صدتا کار ریز.");
+    suggestions.push("• هر وقت حواست پرت شد، فقط اسم حواس‌پرتی را روی کاغذ بنویس و به بعد موکولش کن؛ این کار ذهنت را خالی می‌کند.");
+  } else if(tag==="phone"){
+    suggestions.push("• طبق ایده‌های «Dopamine Nation»، شبکه‌های اجتماعی را از صبح تا بعد از اولین بلاک مطالعه ممنوع کن.");
+    suggestions.push("• تایمر ۱۵–۲۰ دقیقه‌ای برای استفاده از گوشی بگذار؛ بدون تایمر، مغز زمان را گم می‌کند.");
+    suggestions.push("• Explore و ویدیوهای بی‌پایان را خط قرمز کن؛ فقط برای پیام، سرچ مشخص یا یک پیج آموزشی وارد شو.");
+    suggestions.push("• چند پیج انگیزشی/آموزشی را جایگزین بخشی از محتوای حواس‌پرت کن تا اگر هم داخل شدی، بخشی از آن مفید باشد.");
+    suggestions.push("• حداقل یک «جیب بدون گوشی» در روز بساز (مثلاً موقع غذا، یا ۳۰ دقیقه قبل خواب). همین جیب‌های کوچک تمرکز را برمی‌گردانند.");
+  } else if(tag==="lowmot"){
+    suggestions.push("• در کتاب‌های عادت تأکید می‌شود که احساس، دنبال عمل می‌آید؛ یعنی اول ۵ دقیقه شروع کن، انگیزه بعدش می‌آید.");
+    suggestions.push("• هدفت را ریز کن: به‌جای «امروز خیلی بخوانم»، بگو «فقط ۱۰ تست + تحلیل» یا «فقط ۲۰ دقیقه یک مبحث».");
+    suggestions.push("• یک جملهٔ شخصی انگیزشی برای خودت بنویس و هر روز صبح بالای میز بچسبان؛ مغز به تکرار حسی عادت می‌کند.");
+    suggestions.push("• از فضای مجازی فقط برای دیدن داستان موفقیت‌های واقعی استفاده کن، نه مقایسهٔ سمی؛ مقایسهٔ زیاد، انگیزه را می‌خورد.");
+    suggestions.push("• برای هر روز یک پاداش ساده تعریف کن (چای، آهنگ، چند دقیقه سریال) که فقط در صورت انجام حداقلی برنامه به خودت بدهی.");
+  } else if(tag==="stress"){
+    suggestions.push("• از اصول مدیریت استرس: اول تمام نگرانی‌ها را روی کاغذ خالی کن، بعد فقط چیزهایی را مشخص کن که واقعاً در کنترلت است.");
+    suggestions.push("• تمرین تنفس ۴-۴-۶ انجام بده: ۴ ثانیه دم، ۴ ثانیه نگه‌داشتن، ۶ ثانیه بازدم؛ ۳–۵ دور پشت سر هم.");
+    suggestions.push("• به جای فکر کردن زیاد، یک کار کوچک عملی انتخاب کن (مثلاً حل ۵ تست) تا مغز حس «حرکت» را تجربه کند.");
+    suggestions.push("• مصرف محتوای استرس‌زا (خبر، مقایسه در شبکه‌های اجتماعی، بحث‌های کنکوری) را محدود کن؛ هر روز فقط در یک بازهٔ مشخص چک کن.");
+    suggestions.push("• آخر هر روز سه اتفاق کوچک خوب یا سه کاری که انجام دادی را بنویس؛ این عادت، تمرکز ذهن را از تهدید، به پیشرفت منتقل می‌کند.");
+  } else if(tag==="ok"){
+    suggestions.push("• امروز که روزت بد نبوده، می‌توانی یک قدم کوچک اضافه کنی: یک بلوک مطالعه عمیق بدون گوشی یا یک سری تست تحلیلی سخت.");
+    suggestions.push("• برای فردا از همین الآن یک «کار کلیدی» انتخاب کن تا صبح، تکلیفت معلوم باشد.");
+    suggestions.push("• بخش کوچکی از زمان گوشی را به دیدن محتواهای رشد فردی (عادت، تمرکز، برنامه‌ریزی) اختصاص بده.");
+    suggestions.push("• شب، ۵ دقیقه وقت بگذار و برنامهٔ فردا را واقع‌بینانه روی کاغذ یا همین اپ بنویس؛ برنامهٔ شفاف، استرس را کم می‌کند.");
+    suggestions.push("• یک پاداش سالم برای آخر هفته‌ات طراحی کن که مشروط به ثبات این چند روزت باشد (فیلم، بیرون رفتن، خرید کوچک…).");
+  }
+
+  let ltxt = txt.toLowerCase();
+  if(ltxt.includes("اینستا") || ltxt.includes("instagram") || ltxt.includes("اسکرول")){
+    suggestions.push("• چون اینستاگرام/اسکرول زیاد بوده، پیشنهاد: آیکونش را از صفحهٔ اول بردار، نوتیفیکیشن‌ها را خاموش کن و استفاده را به یک یا دو پنجرهٔ مشخص در روز محدود کن.");
+    suggestions.push("• هر بار که ناخودآگاه می‌خواهی اینستاگرام را باز کنی، اول ۱۰ ثانیه مکث کن و از خودت بپرس: «الان از این استفاده چه چیزی گیرم می‌آید؟» همین مکث کوچک، خیلی رفتارها را می‌شکند.");
+  }
+  if(ltxt.includes("بازی") || ltxt.includes("game")){
+    suggestions.push("• بازی را به آخر روز و فقط بعد از انجام حداقل یک بلاک مطالعه منتقل کن تا از «فرار از درس» تبدیل به «جایزهٔ درس» شود.");
+    suggestions.push("• برای بازی، مثل یک ماموریت رفتار کن: زمان مشخص، پایان مشخص؛ نه این‌که تا خستگی کامل ادامه پیدا کند.");
+  }
+  if(ltxt.includes("خواب") || ltxt.includes("نخوابیدم") || ltxt.includes("کم خواب")){
+    suggestions.push("• کیفیت خواب ستون اصلی تمرکز و دوپامین است؛ حداقل ۶ ساعت خواب نسبتاً منظم را برای خودت واجب بدان.");
+    suggestions.push("• ۳۰–۶۰ دقیقهٔ قبل خواب را تا جای ممکن بدون شبکه اجتماعی و نور شدید گوشی بگذران؛ می‌توانی از کتاب سبک، دعا، یا نوشتن استفاده کنی.");
+  }
+
+  if(!suggestions.length){
+    suggestions.push("• وضعیتت خیلی خاص نیست، اما می‌توانی از قانون «اول ۵ دقیقه» استفاده کنی: ۵ دقیقه مطالعه، ۵ دقیقه مرور برنامه، و یک پاداش کوچک بعد از آن.");
+  }
+
+  resEl.style.display="block";
+  resEl.innerHTML = suggestions.map(s=>"• "+s).join("<br>");
+}
+
+let diaryBtn=document.getElementById("dop-diary-analyze");
+if(diaryBtn) diaryBtn.onclick=analyzeDiary;
+
+// آزمون شبیه‌ساز
+function renderSimStatus(){
+  let el=document.getElementById("sim-status");
+  let btn=document.getElementById("sim-start");
+  if(!el||!btn) return;
+  if(simInterval && simRemaining>0){
+    let m=Math.floor(simRemaining/60);
+    let s=simRemaining%60;
+    el.textContent="آزمون در حال اجراست: "+m.toString().padStart(2,"0")+":"+s.toString().padStart(2,"0")+" باقی مانده.";
+    btn.textContent="آزمون در حال اجرا";
+    btn.disabled=true;
+  }else{
+    btn.textContent="شروع آزمون شبیه‌ساز";
+    btn.disabled=false;
+  }
+}
+
+document.getElementById("sim-start").onclick=()=>{
+  let input=document.getElementById("sim-duration");
+  let val=parseInt(input.value,10);
+  if(isNaN(val) || val<=0){alert("مدت آزمون (دقیقه) را درست وارد کن.");return;}
+  simRemaining=val*60;
+  if(simInterval) clearInterval(simInterval);
+  simInterval=setInterval(()=>{
+    simRemaining--;
+    if(simRemaining<=0){
+      clearInterval(simInterval);
+      simInterval=null;
+      let el=document.getElementById("sim-status");
+      if(el) el.textContent="⏰ زمان آزمون تمام شد؛ مثل کنکور از پای سیستم بلند شو و برو تحلیل کن.";
+      renderSimStatus();
+      alert("زمان آزمون شبیه‌ساز تمام شد! برو تحلیل کن.");
+    }else{
+      renderSimStatus();
+    }
+  },1000);
+  renderSimStatus();
+};
+
+// سوییچ بین صفحه‌ها
+function showScreen(name){
+  ["program","sleep","dopamine"].forEach(n=>{
+    let el=document.getElementById("screen-"+n);
+    if(el) el.style.display = (n===name?"block":"none");
+  });
+}
+let menuBtn=document.getElementById("main-menu-btn");
+let menuPanel=document.getElementById("main-menu-panel");
+if(menuBtn && menuPanel){
+  menuBtn.onclick=()=>{
+    menuPanel.style.display = (menuPanel.style.display==="block"?"none":"block");
+  };
+  document.getElementById("menu-program").onclick=()=>{
+    showScreen("program");
+    menuPanel.style.display="none";
+  };
+  document.getElementById("menu-sleep").onclick=()=>{
+    showScreen("sleep");
+    menuPanel.style.display="none";
+  };
+  document.getElementById("menu-dopamine").onclick=()=>{
+    showScreen("dopamine");
+    menuPanel.style.display="none";
+  };
+  document.addEventListener("click",e=>{
+    if(!menuPanel.contains(e.target) && e.target!==menuBtn){
+      menuPanel.style.display="none";
+    }
+  });
+}
+
+// نوع روز – ذخیره روی تغییر
+let dayTypeSel=document.getElementById("day-type-select");
+if(dayTypeSel){
+  dayTypeSel.onchange=()=>{
+    let todayKey=k(new Date());
+    db.dayTypes[todayKey]=dayTypeSel.value;
+    save();
+    renderGreeting();
+    renderAdviceToday();
+  };
+}
+
+// اضافه‌کردن جمله شخصی
+document.getElementById("add-personal-quote").onclick=()=>{
+  let inp=document.getElementById("personal-quote-input");
+  if(!inp) return;
+  let txt=inp.value.trim();
+  if(!txt){alert("اول جمله را بنویس.");return;}
+  db.personalQuotes.push(txt);
+  save();
+  inp.value="";
+  renderPersonalQuotesList();
+  renderTips();
+};
+
+// INIT
+(function(){
+  applyTheme();
+  ensureRewardPlan();
+
+  if(!db.examDate){
+    db.examDate="2026-07-02";
+    save();
+  }
+  let examInput=document.getElementById("exam-date");
+  if(examInput) examInput.value=db.examDate;
+
+  let sleepDate=document.getElementById("sleep-date");
+  if(sleepDate) sleepDate.value=k(new Date());
+
+  let sd=document.getElementById("session-date");
+  if(sd) sd.value=k(new Date());
+
+  renderExam();
+  renderTests();
+  renderSessions();
+  renderReviews();
+  renderNotes();
+  renderWeekBar();
+  renderSelectedDayPlan();
+  renderWeeklyPlan();
+  renderSettingsForm();
+  renderTips();
+  renderPoints();
+  renderAdviceToday();
+  renderSleep();
+  renderDopamine();
+  renderGreeting();
+  renderDashboard();
+  renderBadges();
+  renderWins();
+  renderPersonalQuotesList();
+  renderSimStatus();
+
+  setInterval(()=>{
+    renderExam();
+  },60000);
+})();
+</script>
+</body>
+</html>
