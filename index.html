@@ -366,7 +366,8 @@
       <button class="active" data-view="today">امروز (تست/مرور)</button>
       <button data-view="sessions">جلسات</button>
       <button data-view="notes">نکته‌ها</button>
-      <button data-view="settings">تنظیمات</button>
+      <button data-view="settings">تنظیمات / مشاور هوشمند</button>
+      <button data-view="editplan">ویرایش برنامه</button>
     </div>
 
     <!-- روز امروز: تست و مرور + آزمون شبیه‌ساز -->
@@ -519,6 +520,39 @@
         <div class="subtitle" id="backup-status"></div>
       </div>
     </div>
+<!-- ویرایشگر دستی برنامه هفتگی -->
+<div id="view-editplan" class="view">
+  <div class="card">
+    <div class="title">📝 ویرایش برنامه هفتگی</div>
+    <div class="subtitle">اینجا هر روز را تغییر بده و روی ذخیره کلیک کن.</div>
+  </div>
+
+  <div class="card">
+    <label>شنبه</label>
+    <textarea id="edit-sat" rows="3"></textarea>
+
+    <label>یکشنبه</label>
+    <textarea id="edit-sun" rows="3"></textarea>
+
+    <label>دوشنبه</label>
+    <textarea id="edit-mon" rows="3"></textarea>
+
+    <label>سه‌شنبه</label>
+    <textarea id="edit-tue" rows="3"></textarea>
+
+    <label>چهارشنبه</label>
+    <textarea id="edit-wed" rows="3"></textarea>
+
+    <label>پنج‌شنبه</label>
+    <textarea id="edit-thu" rows="3"></textarea>
+
+    <label>جمعه</label>
+    <textarea id="edit-fri" rows="3"></textarea>
+
+    <button id="edit-save" class="btn-soft btn-mini" style="margin-top:6px;">ذخیره تغییرات</button>
+    <div class="subtitle" id="edit-status"></div>
+  </div>
+</div>
 
   </div> <!-- پایان screen-program -->
 
@@ -2368,21 +2402,210 @@ function analyzeDiary(){
 
 let diaryBtn=document.getElementById("dop-diary-analyze");
 if(diaryBtn) diaryBtn.onclick=analyzeDiary;
+// =================== AI برنامه هفته بعد ===================
+
+// ساختار ذخیره‌سازی
+db.ai = db.ai || {};
+db.ai.weekPlans = db.ai.weekPlans || {};
+
+function aiGetWeekStart(dateObj){
+  let d = new Date(dateObj);
+  let base = computeWeekRange(d).weekStart;
+  base.setHours(0,0,0,0);
+  return base;
+}
+function aiWeekKey(dateObj){
+  return k(aiGetWeekStart(dateObj));
+}
+
+function aiAnalyzeProfile(){
+  let now = new Date();
+  let days = [];
+  for(let i=0;i<7;i++){
+    let d = new Date(now);
+    d.setDate(now.getDate()-i);
+    days.push(k(d));
+  }
+  let testsSum = 0, testsCount=0;
+  let hoursSum = 0, hoursCount=0;
+  days.forEach(key=>{
+    if(db.tests[key]!=null){testsSum+=db.tests[key];testsCount++;}
+    let st = db.study[key] || {};
+    let h = Object.values(st).reduce((a,b)=>a+(+b||0),0);
+    hoursSum += h; hoursCount++;
+  });
+  let avgTests = testsCount? testsSum/testsCount : 0;
+  let avgHours = hoursCount? hoursSum/hoursCount : 0;
+  let sleepSum=0, sleepCount=0;
+  Object.keys(db.sleep||{}).forEach(key=>{
+    let rec=db.sleep[key];
+    if(rec && typeof rec.hours==="number"){
+      sleepSum += rec.hours;
+      sleepCount++;
+    }
+  });
+  let avgSleep = sleepCount? sleepSum/sleepCount : 0;
+  let st = computeStreak();
+
+  let mode = "balanced";
+  if(st.current>=5 && avgTests>=50 && avgSleep>=5.5){
+    mode = "attack"; // حالت تهاجمی
+  } else if(st.current<=2 || avgTests<25 || avgSleep<5){
+    mode = "recovery"; // ریکاوری/سبک‌تر
+  }
+  let targetTests = mode==="attack" ? 80 : (mode==="balanced" ? 60 : 40);
+  return {mode, avgTests, avgHours, avgSleep, streak:st.current, targetTests};
+}
+
+function aiBuildWeekSuggestion(baseType, profile, weekStart){
+  const mode = profile.mode;
+  let dayTypes;
+  if(mode==="attack"){
+    dayTypes = ["heavy","heavy","heavy","heavy","normal","normal","light"];
+  } else if(mode==="recovery"){
+    dayTypes = ["light","light","normal","normal","light","normal","light"];
+  } else {
+    dayTypes = ["normal","heavy","normal","heavy","normal","normal","light"];
+  }
+  let days = [];
+  for(let i=0;i<7;i++){
+    let d = new Date(weekStart);
+    d.setDate(weekStart.getDate()+i);
+    let keyDate = k(d);
+    let jStr = formatJalali(d);
+    let comment = weeklyAdviceByDay[i] || "";
+    let labelType = (dayTypes[i]==="heavy"?"سنگین": dayTypes[i]==="light"?"سبک":"معمولی");
+    days.push({
+      index:i,
+      dateKey:keyDate,
+      jalali:jStr,
+      type:dayTypes[i],
+      labelType,
+      comment
+    });
+  }
+  return {
+    baseType,
+    mode,
+    profile,
+    weekStartKey: k(weekStart),
+    days
+  };
+}
+
+function aiRenderWeekSuggestionUI(plan){
+  let statusEl = document.getElementById("ai-plan-status");
+  let previewEl = document.getElementById("ai-week-preview");
+  let compareEl = document.getElementById("ai-week-compare");
+  if(!statusEl || !previewEl || !compareEl || !plan) return;
+
+  let modeText = plan.mode==="attack" ? "حالت تهاجمی (هفته‌ی قوی‌تر)"
+    : plan.mode==="recovery" ? "حالت ریکاوری/سبک‌تر"
+    : "حالت متعادل";
+
+  statusEl.textContent =
+    "یک پیشنهاد برای هفته بعد ساخته شد ("+modeText+"). تا وقتی روی «قبول برنامهٔ پیشنهادی» نزنی، برنامه فعلی دست‌نخورده می‌ماند.";
+
+  let lines = plan.days.map(d=>"• "+WEEK_DAYS[d.index]+" ("+d.jalali+") – روز "+d.labelType+"؛ "+(d.comment||""));
+  previewEl.innerHTML = lines.join("<br>");
+
+  let p = plan.profile;
+  compareEl.innerHTML =
+    "میانگین تست‌های ۷ روز اخیر حدود "+p.avgTests.toFixed(1)+" تست بوده است. "+
+    "استریک فعلی: "+p.streak+" روز. میانگین خواب: "+(p.avgSleep?p.avgSleep.toFixed(1)+" ساعت. ":"نامشخص. ")+
+    "<br>در هفتهٔ پیشنهادی، هدف این است که حدود "+p.targetTests+
+    " تست در روز را به‌طور میانگین نگه داری (با توجه به حالت «"+modeText+"»).";
+}
+
+function aiGenerateNextWeekPlan(){
+  let now = new Date();
+  let nextWeekDate = new Date(now);
+  nextWeekDate.setDate(now.getDate()+7);
+  let weekStart = aiGetWeekStart(nextWeekDate);
+  let baseType = getWeekType(weekStart);
+  let profile = aiAnalyzeProfile();
+  let plan = aiBuildWeekSuggestion(baseType, profile, weekStart);
+  db.ai.weekPlans[plan.weekStartKey] = { ...plan, accepted:false };
+  save();
+  aiRenderWeekSuggestionUI(plan);
+}
+
+function aiAcceptNextWeekPlan(){
+  let now = new Date();
+  let nextWeekDate = new Date(now);
+  nextWeekDate.setDate(now.getDate()+7);
+  let weekStart = aiGetWeekStart(nextWeekDate);
+  let weekKey = k(weekStart);
+  let stored = db.ai.weekPlans[weekKey];
+  let statusEl = document.getElementById("ai-plan-status");
+  if(!stored){
+    if(statusEl) statusEl.textContent = "اول روی «ساختن پیشنهاد هفتهٔ بعد» بزن تا یک طرح ساخته شود.";
+    return;
+  }
+  // روزهای پیشنهادی را در dayTypes ذخیره می‌کنیم تا روی مشاوره و حالت روز اثر بگذارد
+  stored.days.forEach(d=>{
+    db.dayTypes[d.dateKey] = d.type;
+  });
+  stored.accepted = true;
+  db.ai.weekPlans[weekKey] = stored;
+  save();
+  if(statusEl){
+    statusEl.textContent = "پیشنهاد هفتهٔ بعد ذخیره شد. از آن هفته به بعد، حالت روزها (سبک/معمولی/سنگین) بر اساس این طرح تنظیم می‌شود.";
+  }
+}
+
+function aiKeepOldWeekPlan(){
+  let now = new Date();
+  let nextWeekDate = new Date(now);
+  nextWeekDate.setDate(now.getDate()+7);
+  let weekStart = aiGetWeekStart(nextWeekDate);
+  let weekKey = k(weekStart);
+  let stored = db.ai.weekPlans[weekKey];
+  let statusEl = document.getElementById("ai-plan-status");
+  if(stored){
+    stored.accepted = false;
+    db.ai.weekPlans[weekKey] = stored;
+    save();
+  }
+  if(statusEl){
+    statusEl.textContent = "برنامهٔ فعلی دست‌نخورده ماند؛ پیشنهاد قبلی فقط به‌صورت متن در پایین نمایش داده می‌شود.";
+  }
+}
+
+// اتصال دکمه‌ها
+(function(){
+  let btnGen = document.getElementById("ai-week-gen");
+  let btnAccept = document.getElementById("ai-week-accept");
+  let btnKeep = document.getElementById("ai-week-keep-old");
+  let btnRefresh = document.getElementById("ai-week-refresh");
+  if(btnGen) btnGen.onclick = aiGenerateNextWeekPlan;
+  if(btnAccept) btnAccept.onclick = aiAcceptNextWeekPlan;
+  if(btnKeep) btnKeep.onclick = aiKeepOldWeekPlan;
+  if(btnRefresh) btnRefresh.onclick = aiGenerateNextWeekPlan;
+})();
 
 // آزمون شبیه‌ساز
+// آزمون شبیه‌ساز //
 function renderSimStatus(){
-  let el=document.getElementById("sim-status");
-  let btn=document.getElementById("sim-start");
-  if(!el||!btn) return;
-  if(simInterval && simRemaining>0){
-    let m=Math.floor(simRemaining/60);
-    let s=simRemaining%60;
-    el.textContent="آزمون در حال اجراست: "+m.toString().padStart(2,"0")+":"+s.toString().padStart(2,"0")+" باقی مانده.";
-    btn.textContent="آزمون در حال اجرا";
-    btn.disabled=true;
-  }else{
-    btn.textContent="شروع آزمون شبیه‌ساز";
-    btn.disabled=false;
+  const el  = document.getElementById("sim-status");
+  const btn = document.getElementById("sim-start");
+
+  // اگر دکمه یا متن پیدا نشد، هیچی انجام نده
+  if (!el || !btn) return;
+
+  if (simInterval && simRemaining > 0) {
+    const m = Math.floor(simRemaining / 60);
+    const s = simRemaining % 60;
+    el.textContent = "آزمون در حال اجراست: "
+      + m.toString().padStart(2, "0")
+      + ":" 
+      + s.toString().padStart(2, "0");
+    btn.textContent = "آزمون در حال اجرا";
+    btn.disabled = true;
+  } else {
+    el.textContent = "شروع آزمون شبیه‌ساز:";
+    btn.textContent = "شروع آزمون شبیه‌ساز";
+    btn.disabled = false;
   }
 }
 
@@ -2508,6 +2731,183 @@ document.getElementById("add-personal-quote").onclick=()=>{
     renderExam();
   },60000);
 })();
+/* =============================
+   🤖 AI – سازنده برنامه هفته بعد
+   نسخه کامل و اصلاح‌شده
+=============================*/
+
+// آخرین ۷ روز
+function ai_lastDays(n=7){
+    let arr=[];
+    for(let i=0;i<n;i++){
+        let d=new Date();
+        d.setDate(d.getDate()-i);
+        let key = k(d);
+        let tests = db.tests[key] || 0;
+        let study = db.study[key] || {};
+        let hours = Object.values(study).reduce((a,b)=>a+(+b||0),0);
+        let sleep = db.sleep[key] ? db.sleep[key].hours : null;
+
+        arr.push({date:d,key,tests,hours,sleep});
+    }
+    return arr.reverse();
+}
+
+// ساخت آمار ۷ روزه
+function ai_buildStats(){
+    let days = ai_lastDays(7);
+    let totalTests=0, totalHours=0, totalSleep=0, sleepCount=0;
+
+    days.forEach(d=>{
+        totalTests += d.tests;
+        totalHours += d.hours;
+        if(d.sleep){ totalSleep+=d.sleep; sleepCount++; }
+    });
+
+    return {
+        avgTests: totalTests/7,
+        avgHours: totalHours/7,
+        avgSleep: sleepCount? totalSleep/sleepCount : 0
+    };
+}
+
+// متن پیشنهادی AI
+function ai_generateText(stats){
+    let out = [];
+
+    out.push("در ۷ روز اخیر، میانگین مطالعه‌ات حدود "+stats.avgHours.toFixed(1)+" ساعت در روز بوده.");
+    out.push("میانگین تست‌ها حدود "+stats.avgTests.toFixed(0)+" تست در روز بوده.");
+
+    if(stats.avgSleep){
+        out.push("میانگین خواب: "+stats.avgSleep.toFixed(1)+" ساعت.");
+    }
+
+    // سطح کار
+    let level = "low";
+    if(stats.avgHours >= 4) level="high";
+    else if(stats.avgHours >= 2) level="mid";
+
+    out.push("سطح کلی مطالعه: "+(level==="low"?"کم":"متوسط/خوب")+".");
+    out.push("پیشنهاد برای هفتهٔ بعد:");
+
+    if(level==="low"){
+        out.push("• هر روز یک بلوک ۶۰ دقیقه‌ای تست اضافه کن.");
+        out.push("• شروع روز را با یک درس مهم (حسابان/فیزیک) قرار بده.");
+        out.push("• خواب را ۳۰–۶۰ دقیقه افزایش بده.");
+    }
+    if(level==="mid"){
+        out.push("• دو روز هفته دو بلوک ۹۰ دقیقه‌ای تست زمان‌دار اضافه کن.");
+        out.push("• هر روز ۲۰ دقیقه مرور سبک داشته باش.");
+    }
+    if(level==="high"){
+        out.push("• برای هر روز یک آزمون کوچک ترکیبی (۳۰–۴۵ دقیقه) قرار بده.");
+        out.push("• عمومی‌ها را روزانه ۳۰ دقیقه مرور کن.");
+    }
+
+    return out.join("<br>");
+}
+
+// ذخیره پیشنهاد
+function ai_createProposal(){
+    let stats = ai_buildStats();
+    let text = ai_generateText(stats);
+
+    db.aiWeekProposal = {
+        created: Date.now(),
+        stats,
+        text
+    };
+    save();
+    ai_renderPreview();
+}
+
+// نمایش پیشنهاد
+function ai_renderPreview(){
+    let el = document.getElementById("ai-week-preview");
+    if(!el) return;
+
+    if(!db.aiWeekProposal){
+        el.innerHTML = "هنوز پیشنهادی ساخته نشده.";
+        return;
+    }
+
+    el.innerHTML =
+        "<b>پیشنهاد AI برای هفته بعد:</b><br><br>" +
+        db.aiWeekProposal.text;
+}
+
+// قبول برنامه AI
+function ai_accept(){
+    if(!db.aiWeekProposal){
+        alert("پیشنهادی وجود ندارد!");
+        return;
+    }
+    db.aiWeekAccepted = {
+        created: db.aiWeekProposal.created,
+        text: db.aiWeekProposal.text
+    };
+    save();
+    alert("پیشنهاد AI برای هفته بعد ثبت شد!");
+    ai_renderPreview();
+}
+
+// نگه داشتن برنامه قبلی
+function ai_keepOld(){
+    db.aiWeekAccepted = {
+        created: null,
+        text: "برنامه قبلی حفظ شد."
+    };
+    save();
+    alert("همان برنامه سابق نگه داشته شد.");
+    ai_renderPreview();
+}
+
+/* اتصال دکمه‌ها */
+setTimeout(()=>{
+    let g=document.getElementById("ai-week-generate");
+    let a=document.getElementById("ai-week-accept");
+    let k2=document.getElementById("ai-week-keep-old");
+
+    if(g) g.onclick = ai_createProposal;
+    if(a) a.onclick = ai_accept;
+    if(k2) k2.onclick = ai_keepOld;
+
+    ai_renderPreview();
+},500);
+// --- ویرایشگر دستی برنامه هفتگی ---
+function loadEditablePlan() {
+  if (!db.manualPlan) db.manualPlan = {
+    sat:"", sun:"", mon:"", tue:"", wed:"", thu:"", fri:""
+  };
+
+  document.getElementById("edit-sat").value = db.manualPlan.sat;
+  document.getElementById("edit-sun").value = db.manualPlan.sun;
+  document.getElementById("edit-mon").value = db.manualPlan.mon;
+  document.getElementById("edit-tue").value = db.manualPlan.tue;
+  document.getElementById("edit-wed").value = db.manualPlan.wed;
+  document.getElementById("edit-thu").value = db.manualPlan.thu;
+  document.getElementById("edit-fri").value = db.manualPlan.fri;
+}
+
+document.getElementById("edit-save").onclick = () => {
+  db.manualPlan = {
+    sat: document.getElementById("edit-sat").value,
+    sun: document.getElementById("edit-sun").value,
+    mon: document.getElementById("edit-mon").value,
+    tue: document.getElementById("edit-tue").value,
+    wed: document.getElementById("edit-wed").value,
+    thu: document.getElementById("edit-thu").value,
+    fri: document.getElementById("edit-fri").value
+  };
+  save();
+  document.getElementById("edit-status").textContent =
+    "✔ تغییرات ذخیره شد!";
+};
+
+// وقتی وارد صفحه ویرایش می‌شویم، اطلاعات لود شود
+document.querySelector("[data-view='editplan']").onclick = () => {
+  loadEditablePlan();
+};
 </script>
 </body>
 </html>
